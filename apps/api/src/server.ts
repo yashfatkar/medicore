@@ -1,0 +1,40 @@
+import pg from 'pg';
+import { pino } from 'pino';
+import { createClient } from 'redis';
+import { createApp } from './app.js';
+import { loadConfig } from './config.js';
+
+const config = loadConfig();
+const logger = pino({ level: config.LOG_LEVEL });
+
+const pool = new pg.Pool({ connectionString: config.DATABASE_URL, max: 10, connectionTimeoutMillis: 2000 });
+pool.on('error', (err) => logger.error({ err }, 'idle database connection failed'));
+
+const redis = createClient({ url: config.REDIS_URL, disableOfflineQueue: true });
+redis.on('error', (err) => logger.warn({ err }, 'redis connection problem'));
+// Keeps retrying in the background; /ready reports "down" until it connects.
+redis.connect().catch((err) => logger.warn({ err }, 'redis not connected'));
+
+const app = createApp({
+  logger,
+  checks: { database: () => pool.query('SELECT 1'), redis: () => redis.ping() },
+});
+const server = app.listen(config.PORT, (err?: Error) => {
+  if (err) { logger.fatal({ err }, 'could not start'); process.exit(1); }
+  logger.info({ port: config.PORT }, 'MediCore API started');
+});
+
+let stopping = false;
+function shutdown(signal: string) {
+  if (stopping) return;
+  stopping = true;
+  logger.info({ signal }, 'shutting down');
+  setTimeout(() => process.exit(1), 10_000).unref();
+  server.close(async () => {
+    await pool.end().catch(() => {});
+    redis.destroy();
+    process.exit(0);
+  });
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

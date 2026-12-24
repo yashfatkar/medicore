@@ -1,0 +1,4 @@
+# Replace @your-github-username, otherwise GitHub ignores these rules.
+/apps/api/migrations/  @your-github-username
+/apps/api/src/db/      @your-github-username
+/compose.yaml          @your-github-username

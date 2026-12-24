@@ -1,0 +1,85 @@
+import { randomUUID } from 'node:crypto';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import helmet from 'helmet';
+import type { Logger } from 'pino';
+
+export type Check = () => Promise<unknown>;
+export interface AppDeps {
+  logger: Logger;
+  /** Dependencies that must answer before the API accepts traffic. */
+  checks: Record<string, Check>;
+  checkTimeoutMs?: number;
+}
+
+export class AppError extends Error {
+  constructor(readonly status: number, readonly code: string, message: string) {
+    super(message);
+  }
+}
+
+function withTimeout(work: Promise<unknown>, ms: number): Promise<unknown> {
+  let timer: NodeJS.Timeout;
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('timed out')), ms);
+  });
+  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
+}
+
+export function createApp({ logger, checks, checkTimeoutMs = 2000 }: AppDeps) {
+  const app = express();
+  app.use(helmet());
+
+  app.use((req, res, next) => {
+    const given = req.get('x-request-id');
+    const id = given && /^[\w-]{8,100}$/.test(given) ? given : randomUUID();
+    res.locals.requestId = id;
+    res.setHeader('x-request-id', id);
+    const start = performance.now();
+    res.on('finish', () => {
+      // Path only: query strings can contain patient details.
+      logger.info({ requestId: id, method: req.method, path: req.path,
+        status: res.statusCode, ms: Math.round(performance.now() - start) }, 'request');
+    });
+    next();
+  });
+  app.use(express.json({ limit: '100kb' }));
+
+  // Is the process alive?
+  app.get('/health', (_req, res) => { res.json({ status: 'ok' }); });
+
+  // Can it do useful work?
+  app.get('/ready', async (_req, res) => {
+    const results = await Promise.all(Object.entries(checks).map(async ([name, check]) => {
+      try {
+        await withTimeout(check(), checkTimeoutMs);
+        return [name, 'up'] as const;
+      } catch (err) {
+        logger.warn({ check: name, err }, 'readiness check failed');
+        return [name, 'down'] as const;
+      }
+    }));
+    const ready = results.every(([, state]) => state === 'up');
+    res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'not_ready', checks: Object.fromEntries(results) });
+  });
+
+  app.use((_req, _res, next) => next(new AppError(404, 'NOT_FOUND', 'Route not found')));
+
+  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) return next(err);
+    let safe: AppError;
+    if (err instanceof AppError) safe = err;
+    else {
+      const status = (err as { status?: number } | null)?.status;
+      if (status === 413) safe = new AppError(413, 'BODY_TOO_LARGE', 'Request body is too large');
+      else if (status && status >= 400 && status < 500) safe = new AppError(status, 'BAD_REQUEST', 'Request could not be read');
+      else {
+        logger.error({ requestId: res.locals.requestId, err }, 'unhandled error');
+        safe = new AppError(500, 'INTERNAL_ERROR', 'Something went wrong');
+      }
+    }
+    res.status(safe.status).json({
+      error: { code: safe.code, message: safe.message, requestId: res.locals.requestId },
+    });
+  });
+  return app;
+}

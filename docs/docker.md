@@ -1,0 +1,20 @@
+# Docker (Assessment 09)
+
+- **Private database:** PostgreSQL, Redis and analytics sit on an internal network
+  with no published ports. Only the API is published, and only on `127.0.0.1`.
+- **Non-root:** the API runs as `node`, analytics as `medicore`.
+- **Order:** database healthy, then `migrate` finishes, then the API starts.
+- **Health:** the API container uses `/ready`, so it is unhealthy if the database or
+  Redis is down. `/health` only says that the process is alive.
+- **Storage:** named volumes keep data across restarts.
+- **Secrets:** read from `.env`, which Git ignores. Compose stops if they are missing.
+
+Still to do: web and worker containers, staging and production settings, resource limits,
+and AI service configuration.
+
+## Show it to an evaluator
+
+1. `docker compose ps` shows every service healthy, and a port only for the API.
+2. `docker compose stop redis`, then open `/ready`: it returns 503 and `/health` still works.
+3. `docker compose start redis`: `/ready` recovers without restarting the API.
+4. `docker compose down`, then `up -d --wait`: the demo data is still there.

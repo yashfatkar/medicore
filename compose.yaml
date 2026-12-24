@@ -1,0 +1,106 @@
+name: medicore
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: medicore_owner
+      POSTGRES_PASSWORD: ${OWNER_DB_PASSWORD:?copy .env.example to .env first}
+      POSTGRES_DB: medicore
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    networks: [private]        # no ports: the database is not reachable from outside
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U medicore_owner -d medicore]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    command: [redis-server, --appendonly, "yes"]
+    volumes: [redis-data:/data]
+    networks: [private]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  # Runs once, updates the tables, then stops. Only this job has the owner login.
+  migrate:
+    build: { context: apps/api, target: runtime }
+    image: medicore-api
+    command: [node, dist/db/migrate.js]
+    environment: &owner-env
+      OWNER_DATABASE_URL: postgres://medicore_owner:${OWNER_DB_PASSWORD}@postgres:5432/medicore
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?copy .env.example to .env first}
+    networks: [private]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    build: { context: apps/api, target: runtime }
+    image: medicore-api
+    environment:
+      DATABASE_URL: postgres://medicore_app:${APP_DB_PASSWORD}@postgres:5432/medicore
+      REDIS_URL: redis://redis:6379
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports: ["127.0.0.1:${API_PORT:-4000}:4000"]
+    networks: [private, edge]
+    init: true
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4000/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+
+  analytics:
+    build: { context: apps/analytics, target: runtime }
+    networks: [private]        # only the API will call this service
+    init: true
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # --- run on request only ---
+  seed:
+    profiles: [tools]
+    image: medicore-api
+    command: [node, dist/db/seed.js]
+    environment: { <<: *owner-env, NODE_ENV: development }
+    networks: [private]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  api-test:
+    profiles: [tools]
+    build: { context: apps/api, target: test }
+    environment:
+      TEST_OWNER_DATABASE_URL: postgres://medicore_owner:${OWNER_DB_PASSWORD}@postgres:5432/medicore_test
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    networks: [private]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  analytics-test:
+    profiles: [tools]
+    build: { context: apps/analytics, target: test }
+
+networks:
+  edge:
+  private:
+    internal: true
+
+volumes:
+  postgres-data:
+  redis-data:
