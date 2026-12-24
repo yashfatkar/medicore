@@ -1,0 +1,47 @@
+# API (Assessment 02)
+
+Base address: `http://localhost:4000/api/v1`. The full OpenAPI file comes in Part 8.
+
+## Rules for every request
+
+- Send `Authorization: Bearer <accessToken>`, except for login and refresh.
+- Success: `{ "data": ... }`. Lists add `"page": { "page", "pageSize", "hasMore" }`
+  and accept `?page=1&pageSize=20` (maximum 100).
+- Error: `{ "error": { "code", "message", "details", "requestId" } }`.
+- Endpoints marked **K** need an `Idempotency-Key` header. Repeating the same request
+  with the same key returns the first answer and does nothing twice.
+- Money is in paise. Dates with a time need an offset, such as `2027-01-04T10:00:00+05:30`.
+
+| Status | Meaning |
+|---|---|
+| 400 | A value is missing or invalid |
+| 401 | Not logged in |
+| 403 | The role or consent does not allow it |
+| 404 | Does not exist, or you may not know that it exists |
+| 409 | Conflicts with the current state, such as a taken slot |
+| 422 | Understood, but breaks a business rule |
+| 429 | Too many login attempts |
+
+## Endpoints
+
+| Method and path | Who |
+|---|---|
+| POST `/auth/login`, POST `/auth/refresh` | everyone |
+| GET `/auth/me`, POST `/auth/logout` | logged in |
+| POST `/patients`, PATCH `/patients/:id` | receptionist |
+| GET `/patients`, GET `/patients/:id` | receptionist, billing, treating doctor/nurse; a patient only by own id |
+| GET/PUT/DELETE `/patients/:id/consents[/:scope]` | the patient, receptionist |
+| GET `/departments`, `/providers`, `/providers/:id/schedule` | logged in |
+| POST `/departments`, GET/POST `/staff`, PATCH `/staff/:id`, PUT `/providers/:id/schedule` | administrator |
+| POST `/appointments` **K** | receptionist, the patient |
+| GET `/appointments`, `/appointments/:id` | receptionist, the patient, treating doctor/nurse |
+| POST `/appointments/:id/status` | receptionist; nurse (check in); patient (cancel) |
+| POST `/encounters`, PATCH `/encounters/:id`, POST `/encounters/:id/complete` | the doctor of the visit |
+| POST `/encounters/:id/diagnoses`, `/prescriptions`, `/lab-orders` | the doctor of the visit |
+| GET `/encounters/:id`, `/patients/:id/encounters`, `/patients/:id/prescriptions` | the patient, treating doctor/nurse |
+| POST `/prescriptions/:id/cancel` | the prescribing doctor |
+| GET `/lab-orders`, POST `/lab-orders/:id/collect`, `/lab-orders/:id/results` | lab technician |
+| GET `/patients/:id/lab-orders` | the patient, treating doctor/nurse, lab technician |
+| POST `/invoices` **K**, `/invoices/:id/issue`, `/invoices/:id/payments` **K** | billing officer |
+| GET `/invoices/:id`, `/patients/:id/invoices` | billing officer; the patient, except drafts |
+| GET `/audit-logs` | administrator |

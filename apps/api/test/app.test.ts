@@ -45,6 +45,7 @@ describe('API shell', () => {
   });
 
   it('names a bad setting without printing its value', () => {
-    expect(() => loadConfig({ DATABASE_URL: 'my-secret', REDIS_URL: 'redis://x' })).toThrow(/DATABASE_URL$/);
+    expect(() => loadConfig({ DATABASE_URL: 'my-secret', REDIS_URL: 'redis://x', JWT_SECRET: 'short-secret' }))
+      .toThrow(/^Invalid or missing environment settings: DATABASE_URL, JWT_SECRET$/);
   });
 });

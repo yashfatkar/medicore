@@ -46,6 +46,8 @@ services:
     environment:
       DATABASE_URL: postgres://medicore_app:${APP_DB_PASSWORD}@postgres:5432/medicore
       REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:?add JWT_SECRET to .env, see .env.example}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports: ["127.0.0.1:${API_PORT:-4000}:4000"]
     networks: [private, edge]
@@ -77,10 +79,19 @@ services:
     profiles: [tools]
     image: medicore-api
     command: [node, dist/db/seed.js]
-    environment: { <<: *owner-env, NODE_ENV: development }
+    environment: { <<: *owner-env, NODE_ENV: development, DEMO_PASSWORD: "${DEMO_PASSWORD:-}" }
     networks: [private]
     depends_on:
       migrate: { condition: service_completed_successfully }
+
+  demo:
+    profiles: [tools]
+    image: medicore-api
+    command: [node, dist/demo.js]
+    environment: { DEMO_BASE_URL: "http://api:4000", DEMO_PASSWORD: "${DEMO_PASSWORD:-}" }
+    networks: [private]
+    depends_on:
+      api: { condition: service_healthy }
 
   api-test:
     profiles: [tools]
