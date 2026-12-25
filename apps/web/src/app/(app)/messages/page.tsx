@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Button, Empty, Load, PageHead, Pager, Problem, Select, Status, useNotice } from '@/components/ui';
+import { Button, Empty, Load, PageHead, Pager, Problem, Select, Status, Wide, useNotice } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAction, useApi } from '@/lib/data';
 import { clock, day, dayAndTime } from '@/lib/format';
@@ -30,10 +30,10 @@ export default function MessagesPage() {
     <Load from={list}>{(l) => <>
       <p className="figures mb-4 text-lg font-semibold">{l.waiting.count === 0 ? 'No message is waiting.' : `${l.waiting.count} waiting, the oldest since ${dayAndTime(l.waiting.oldest!, timeZone)}.`}</p>
       {l.data.length === 0 ? <Empty>No messages. Patients get messages only after they agree under Consent.</Empty> : <>
-        <div className="overflow-x-auto"><table className="table"><thead><tr><th scope="col">Created</th><th scope="col">Message</th><th scope="col">State</th><th scope="col">Attempts</th></tr></thead>
+        <Wide label="Messages table"><table className="table"><thead><tr><th scope="col">Created</th><th scope="col">Message</th><th scope="col">State</th><th scope="col">Attempts</th></tr></thead>
           <tbody>{l.data.map((m) => <tr key={m.id}><td className="whitespace-nowrap">{day(m.createdAt, timeZone)}<br />{clock(m.createdAt, timeZone)}</td><td>{KINDS[m.kind] ?? m.kind}<br /><span className="text-quiet">{m.channel === 'sms' ? 'SMS' : 'Email'}</span></td>
             <td><Status value={m.status === 'skipped' ? 'not_needed' : m.status} />{m.note && <p className="text-sm text-quiet">{note(m.note)}{m.status === 'queued' && `. Next attempt at ${clock(m.nextAttemptAt, timeZone)}`}</p>}
-              {m.status === 'failed' && <Button className="mt-2" busy={retry.isPending && retry.variables === m.id} onClick={() => retry.mutate(m.id)}>Send again</Button>}</td><td>{m.attempts}</td></tr>)}</tbody></table></div>
+              {m.status === 'failed' && <Button className="mt-2" busy={retry.isPending && retry.variables === m.id} onClick={() => retry.mutate(m.id)}>Send again</Button>}</td><td>{m.attempts}</td></tr>)}</tbody></table></Wide>
         <Pager page={page} info={l.page} onChange={setPage} /></>}
     </>}</Load>
   </>;

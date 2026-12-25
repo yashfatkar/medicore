@@ -6,12 +6,12 @@ import argparse
 import csv
 import io
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from app.processing.pipeline import APPOINTMENT_COLUMNS, LAB_COLUMNS
 
-START = datetime(2026, 11, 2, 3, 30, tzinfo=timezone.utc)
+START = datetime(2026, 11, 2, 3, 30, tzinfo=UTC)
 TESTS = {"GLU": ("mg/dL", 70, 140, "70", "100"), "HGB": ("g/dL", 11, 17, "12", "16"), "CRE": ("mg/dL", 0.6, 1.4, "0.7", "1.3"), "K": ("mmol/L", 3.4, 5.4, "3.5", "5.1")}
 
 

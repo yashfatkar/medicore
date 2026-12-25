@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Empty, Load, PageHead, Pager, Select, Status } from '@/components/ui';
+import { Empty, Load, PageHead, Pager, Select, Status, Wide } from '@/components/ui';
 import { useApi } from '@/lib/data';
 import { clock, day } from '@/lib/format';
 import { useMe } from '@/lib/session';
@@ -31,10 +31,10 @@ export default function AuditPage() {
     <PageHead title="Audit log" sub="Who opened or changed what. Entries cannot be edited or deleted." />
     <div className="mb-6 max-w-xs"><Select label="Show" value={outcome} onChange={(e) => { setOutcome(e.target.value); setPage(1); }}><option value="">Everything</option><option value="denied">Refused only</option><option value="failed">Failed logins</option><option value="allowed">Allowed only</option></Select></div>
     <Load from={list}>{(l) => l.data.length === 0 ? <Empty>No entries.</Empty> : <>
-      <div className="overflow-x-auto"><table className="table text-sm">
+      <Wide label="Audit table"><table className="table text-sm">
         <thead><tr><th scope="col">Time</th><th scope="col">Person</th><th scope="col">Action</th><th scope="col">Result</th></tr></thead>
         <tbody>{l.data.map((a) => <tr key={a.id}><td className="whitespace-nowrap">{day(a.createdAt, timeZone)}<br />{clock(a.createdAt, timeZone)}</td><td>{a.actor ?? 'MediCore (automatic)'}</td><td>{words(a.action)}</td><td><Status value={a.outcome} />{a.reason && <><br />{REASONS[a.reason] ?? a.reason}</>}</td></tr>)}</tbody>
-      </table></div>
+      </table></Wide>
       <Pager page={page} info={l.page} onChange={setPage} />
     </>}</Load>
   </>;

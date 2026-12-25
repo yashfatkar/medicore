@@ -13,6 +13,7 @@ import { createApp } from '../src/app.js';
 import { seedKnowledge } from '../src/db/seed-knowledge.js';
 import { seedId } from '../src/db/seed.js';
 import { memoryLimiter } from '../src/rate-limit.js';
+import { contract } from './contract.js';
 import { appUrl, DEMO_PASSWORD, ownerUrl, rebuildDatabase } from './setup.js';
 
 const P1 = seedId('BLR:patient1');
@@ -74,7 +75,7 @@ beforeAll(async () => {
   await seedKnowledge(ownerUrl);
   pool = new pg.Pool({ connectionString: appUrl, max: 20 });
   owner = new pg.Pool({ connectionString: ownerUrl });
-  app = createApp({ logger, checks: {}, api: createApi({ pool, logger, ai, aiPerTenMinutes: 1000, analytics: createAnalytics({ logger }), limiter: memoryLimiter(), jwtSecret: 's'.repeat(40), cookieSecure: true }) });
+  app = createApp({ logger, checks: {}, api: createApi({ observe: contract, pool, logger, ai, aiPerTenMinutes: 1000, analytics: createAnalytics({ logger }), limiter: memoryLimiter(), jwtSecret: 's'.repeat(40), cookieSecure: true }) });
   await index();
 });
 afterAll(async () => { await pool?.end(); await owner?.end(); });
@@ -174,7 +175,7 @@ describe('controls', () => {
     await set({ answerPrompt: null });
   });
   it('limit how often one person can ask', async () => {
-    const few = createApp({ logger, checks: {}, api: createApi({ pool, logger, ai, aiPerTenMinutes: 2, analytics: createAnalytics({ logger }), limiter: memoryLimiter(), jwtSecret: 's'.repeat(40), cookieSecure: true }) });
+    const few = createApp({ logger, checks: {}, api: createApi({ observe: contract, pool, logger, ai, aiPerTenMinutes: 2, analytics: createAnalytics({ logger }), limiter: memoryLimiter(), jwtSecret: 's'.repeat(40), cookieSecure: true }) });
     const t = await login('patient2');
     const codes = [];
     for (let n = 0; n < 3; n++) codes.push((await request(few).post('/api/v1/assistant/questions').set('authorization', `Bearer ${t}`).send({ question: 'visitors come?' })).status);

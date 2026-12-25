@@ -1,0 +1,104 @@
+name: Release
+
+# Started by a person: Actions > Release > Run workflow. Builds once, tests exactly these images as "staging",
+# and offers them as a release only after an approval.
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: "Version, for example 1.0.0", required: true, type: string }
+
+permissions: { contents: read }
+concurrency: { group: release, cancel-in-progress: false }
+
+# "bash" stops when a command before a pipe fails. The default shell would hide that, and a gate would never close.
+defaults: { run: { shell: bash } }
+
+jobs:
+  check:
+    name: Version and branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: { registry: "${{ steps.name.outputs.registry }}" }
+    steps:
+      - id: name
+        env: { VERSION: "${{ inputs.version }}", REF: "${{ github.ref }}", REPO: "${{ github.repository }}" }
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Use a version such as 1.0.0"; exit 1; }
+          [ "$REF" = refs/heads/main ] || { echo "Releases are made from main only"; exit 1; }
+          echo "registry=ghcr.io/${REPO,,}" >> "$GITHUB_OUTPUT"
+
+  ci:
+    name: All checks
+    needs: check
+    uses: ./.github/workflows/ci.yml
+
+  images:
+    name: Build image (${{ matrix.app }})
+    needs: [check, ci]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: { contents: read, packages: write }
+    strategy: { matrix: { app: [api, web, ai, analytics] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ github.token }}" }
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: apps/${{ matrix.app }}
+          target: runtime
+          push: true
+          provenance: true
+          sbom: true
+          tags: ${{ needs.check.outputs.registry }}/${{ matrix.app }}:candidate-${{ github.sha }}
+
+  staging:
+    name: Staging
+    needs: [check, images]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment: staging
+    permissions: { contents: read, packages: read }
+    env:
+      API_IMAGE: ${{ needs.check.outputs.registry }}/api:candidate-${{ github.sha }}
+      WEB_IMAGE: ${{ needs.check.outputs.registry }}/web:candidate-${{ github.sha }}
+      AI_IMAGE: ${{ needs.check.outputs.registry }}/ai:candidate-${{ github.sha }}
+      ANALYTICS_IMAGE: ${{ needs.check.outputs.registry }}/analytics:candidate-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ github.token }}" }
+      - name: Start the released images. Nothing is built here
+        run: |
+          bash scripts/new-env.sh
+          docker compose pull --quiet api web ai analytics
+          docker compose up -d --no-build --wait --wait-timeout 300
+          for job in seed seed-knowledge demo ai-eval agent-eval; do docker compose run --rm "$job"; done
+      - if: failure()
+        run: docker compose logs --no-color --tail 200
+
+  production:
+    name: Release after approval
+    needs: [check, staging]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Settings > Environments > production > Required reviewers: the job waits here for a person.
+    environment: production
+    permissions: { contents: write, packages: write }
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ github.token }}" }
+      - name: Give the tested images their version. Nothing is built again
+        env: { REGISTRY: "${{ needs.check.outputs.registry }}", VERSION: "${{ inputs.version }}", SHA: "${{ github.sha }}" }
+        run: |
+          for app in api web ai analytics; do
+            if docker buildx imagetools inspect "$REGISTRY/$app:$VERSION" >/dev/null 2>&1; then echo "Version $VERSION exists already"; exit 1; fi
+          done
+          for app in api web ai analytics; do docker buildx imagetools create --tag "$REGISTRY/$app:$VERSION" "$REGISTRY/$app:candidate-$SHA"; done
+      - name: Release notes
+        env: { GH_TOKEN: "${{ github.token }}", VERSION: "${{ inputs.version }}", SHA: "${{ github.sha }}", GH_REPO: "${{ github.repository }}" }
+        run: gh release create "v$VERSION" --target "$SHA" --title "MediCore $VERSION" --generate-notes

@@ -16,7 +16,7 @@ export function isGenuine(secret: string, header: string | undefined, body: Buff
   return timingSafeEqual(Buffer.from(sign(secret, Number(m[1]), body), 'hex'), Buffer.from(m[2]!, 'hex'));
 }
 
-const report = z.object({ messageId: z.uuid(), status: z.enum(['delivered', 'undelivered']) });
+export const report = z.object({ messageId: z.uuid(), status: z.enum(['delivered', 'undelivered']) });
 
 export function webhookRoutes(pool: pg.Pool, logger: Logger, secret: string | undefined) {
   return Router().post('/webhooks/messages', async (req, res) => {

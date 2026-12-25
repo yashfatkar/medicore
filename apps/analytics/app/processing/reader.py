@@ -3,7 +3,7 @@ import csv
 import io
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 
 MAX_BYTES = 20 * 1024 * 1024
@@ -96,6 +96,6 @@ def moment(row: dict[str, str], column: str, *, optional: bool = False) -> datet
     if value.tzinfo is None:
         raise RowProblem("time_zone_missing", column)  # guessing could be hours wrong
     try:
-        return value.astimezone(timezone.utc)
+        return value.astimezone(UTC)
     except OverflowError:
         raise RowProblem("not_a_date", column) from None
