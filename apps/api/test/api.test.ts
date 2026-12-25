@@ -4,6 +4,8 @@ import pg from 'pg';
 import { pino } from 'pino';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createServer, type Server } from 'node:http';
+import { createAnalytics } from '../src/analytics.js';
 import { createApi } from '../src/api.js';
 import { createApp } from '../src/app.js';
 import { seedId } from '../src/db/seed.js';
@@ -19,6 +21,10 @@ const ASHA = blr('dr.asha'), VIKRAM = blr('dr.vikram');
 
 let pool: pg.Pool, owner: pg.Pool, app: ReturnType<typeof createApp>;
 const tokens: Record<string, string> = {};
+// Stands in for the Python service, which has its own tests.
+const python = { calls: [] as { path: string; key: unknown; body: string }[], answer: (_path: string): [number, unknown] => [200, { ok: true }], delay: 0 };
+let fakePython: Server;
+let analytics: ReturnType<typeof createAnalytics>;
 const login = (email: string, password = DEMO_PASSWORD) => request(app).post('/api/v1/auth/login').send({ email, password });
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
@@ -58,9 +64,20 @@ beforeAll(async () => {
   pool = new pg.Pool({ connectionString: appUrl, max: 20 });
   owner = new pg.Pool({ connectionString: ownerUrl });
   const logger = pino({ level: 'silent' });
-  app = createApp({ logger, checks: {}, api: createApi({ pool, logger, limiter: memoryLimiter(), jwtSecret, cookieSecure: true, allowEarlyCheckIn: true }) });
+  fakePython = createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => { body += c; }).on('end', () => {
+      python.calls.push({ path: req.url!, key: req.headers['x-analytics-key'], body });
+      const [status, json] = python.answer(req.url!);
+      setTimeout(() => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(json)); }, python.delay);
+    });
+  });
+  await new Promise<void>((r) => fakePython.listen(0, '127.0.0.1', r));
+  const port = (fakePython.address() as { port: number }).port;
+  analytics = createAnalytics({ url: `http://127.0.0.1:${port}`, key: 'k'.repeat(32), logger, timeoutMs: 300 });
+  app = createApp({ logger, checks: {}, api: createApi({ analytics, pool, logger, limiter: memoryLimiter(), jwtSecret, cookieSecure: true, allowEarlyCheckIn: true }) });
 });
-afterAll(async () => { await pool?.end(); await owner?.end(); });
+afterAll(async () => { fakePython?.close(); await pool?.end(); await owner?.end(); });
 
 describe('login and sessions', () => {
   it('logs in and describes the user', async () => {
@@ -352,7 +369,7 @@ describe('availability and leave', () => {
 
   it('opens check-in only on the day, and no-show only after the start', async () => {
     const logger = pino({ level: 'silent' });
-    const strict = createApp({ logger, checks: {}, api: createApi({ pool, logger, limiter: memoryLimiter(), jwtSecret, cookieSecure: true }) });
+    const strict = createApp({ logger, checks: {}, api: createApi({ analytics, pool, logger, limiter: memoryLimiter(), jwtSecret, cookieSecure: true }) });
     const id = await book();
     await as('reception.rohan', 'get', '/auth/me');
     for (const status of ['checked_in', 'no_show']) {
@@ -513,6 +530,81 @@ describe('billing', () => {
   it('cannot bill one patient for the visit of another', async () => {
     const res = await as('billing.imran', 'post', '/invoices', { patientId: P2, encounterId: blr('encounter'), lines }, randomUUID());
     expect(res.body.error.code).toBe('INVALID_REFERENCE');
+  });
+});
+
+describe('reports', () => {
+  const period = 'from=2026-12-01&to=2026-12-01';
+  const all = ['utilization', 'wait-times', 'lab-turnaround', 'population'];
+  const last = () => JSON.parse(python.calls.at(-1)!.body);
+
+  it('are for administrators only, and refusals never reach the service', async () => {
+    python.calls.length = 0;
+    for (const r of all) for (const who of ['patient1', 'reception.rohan', 'dr.asha', 'nurse.meera', 'lab.sara', 'billing.imran']) {
+      expect((await as(who, 'get', `/reports/${r}?${period}`)).status, `${who} ${r}`).toBe(403);
+    }
+    expect(python.calls).toHaveLength(0);
+    for (const r of all) expect((await as('admin.leela', 'get', `/reports/${r}?${period}`)).body.data, r).toEqual({ ok: true });
+    expect(python.calls.every((c) => c.key === 'k'.repeat(32))).toBe(true);
+  });
+
+  it('send only the needed columns of the own hospital', async () => {
+    await as('admin.leela', 'get', `/reports/population?${period}`);
+    expect(last()).toEqual({ people: [{ age: 41, sex: 'female' }] });
+    await as('admin.leela', 'get', `/reports/lab-turnaround?${period}`);
+    expect(last().orders).toEqual([{ test: 'Demo glucose', orderedAt: '2026-12-01T04:50:00.000Z', collectedAt: '2026-12-01T05:10:00.000Z', resultedAt: '2026-12-01T07:30:00.000Z' }]);
+    await as('admin.leela', 'get', `/reports/wait-times?${period}`);
+    expect(last().visits).toHaveLength(1);
+    await as('admin.leela', 'get', `/reports/utilization?${period}`);
+    expect(last()).toMatchObject({ timeZone: 'Asia/Kolkata', firstDay: '2026-12-01' });
+    expect(last().doctors.map((d: { name: string }) => d.name)).toEqual(['Dr Asha Demo', 'Dr Vikram Demo']);
+    for (const c of python.calls) expect(c.body).not.toMatch(/Test Patient|BLR-0|example\.test/);
+  });
+
+  it('refuse a period that is reversed or too long', async () => {
+    for (const q of ['from=2026-12-02&to=2026-12-01', 'from=2026-01-01&to=2026-12-01', 'from=x&to=y']) {
+      expect((await as('admin.leela', 'get', `/reports/population?${q}`)).status).toBe(400);
+    }
+  });
+
+  it('fail safely when the service is slow, broken or busy, while the rest works', async () => {
+    const ask = () => as('admin.leela', 'get', `/reports/population?${period}`);
+    python.answer = () => [500, { error: { message: 'secret detail' } }];
+    const broken = await ask();
+    expect([broken.status, broken.body.error.code]).toEqual([503, 'REPORTS_UNAVAILABLE']);
+    expect(broken.text).not.toContain('secret');
+    python.answer = () => [200, { ok: true }];
+    python.delay = 600;
+    expect((await ask()).body.error.code).toBe('REPORTS_UNAVAILABLE');
+    python.delay = 100;
+    const codes = (await Promise.all(Array.from({ length: 12 }, ask))).map((r) => r.body.error?.code ?? 'ok');
+    expect(codes.filter((c) => c === 'ok').length).toBeGreaterThanOrEqual(4); // one full Reports page
+    expect(codes).toContain('REPORTS_BUSY');
+    python.delay = 0;
+    expect((await as('reception.rohan', 'get', '/patients')).status).toBe(200);
+    expect((await ask()).status).toBe(200);
+    await expect(createAnalytics({ logger: pino({ level: 'silent' }) }).post('/x', {}, 'r')).rejects.toMatchObject({ code: 'REPORTS_OFF' });
+  });
+
+  it('check a CSV file and explain a file problem', async () => {
+    await as('lab.sara', 'get', '/auth/me');
+    const send = (body: string, who = 'lab.sara') => request(app).post('/api/v1/reports/file-check/labs').set('content-type', 'text/csv')
+      .set('authorization', `Bearer ${tokens[`${who}@blr.example.test`]}`).send(body);
+    python.answer = () => [200, { dataQuality: { received: 1, used: 1 } }];
+    expect((await send('a,b\n1,2\n')).status).toBe(200);
+    expect(python.calls.at(-1)).toMatchObject({ path: '/v1/files/labs/check', body: 'a,b\n1,2\n' });
+    python.answer = () => [422, { error: { message: 'Missing columns: unit' } }];
+    expect((await send('a\n')).body.error).toMatchObject({ code: 'FILE_PROBLEM', message: 'Missing columns: unit' });
+    python.answer = () => [200, { ok: true }];
+    expect((await send('a', 'dr.asha')).status).toBe(403);
+    expect((await as('lab.sara', 'post', '/reports/file-check/labs', {})).status).toBe(400);
+    expect((await send('x'.repeat(2_200_000))).status).toBe(413);
+  });
+
+  it('record the moment of check-in', async () => {
+    const { appointmentId } = await startVisit();
+    const row = (await owner.query('SELECT checked_in_at FROM appointments WHERE id = $1', [appointmentId])).rows[0];
+    expect(Date.now() - row.checked_in_at.getTime()).toBeLessThan(10_000);
   });
 });
 

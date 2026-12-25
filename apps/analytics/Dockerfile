@@ -9,9 +9,11 @@ FROM base AS test
 COPY requirements-dev.txt pytest.ini ./
 RUN pip install --no-cache-dir -r requirements-dev.txt
 COPY tests ./tests
+COPY samples ./samples
 CMD ["pytest", "-q", "-p", "no:cacheprovider"]
 
 FROM base AS runtime
+COPY samples ./samples
 RUN useradd --system --no-create-home medicore
 USER medicore
 EXPOSE 8000

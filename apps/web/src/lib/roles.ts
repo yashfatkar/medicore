@@ -8,10 +8,10 @@ export const ROLES: Record<Role, { label: string; color: string; nav: { href: st
     { href: '/', label: 'Today' }, { href: '/patients', label: 'Patients' }, { href: '/waitlist', label: 'Waiting list' }] },
   doctor: { label: 'Doctor', color: '#0a6e55', nav: [{ href: '/', label: 'My day' }, { href: '/patients', label: 'Patients' }] },
   nurse: { label: 'Nurse', color: '#6d3f96', nav: [{ href: '/', label: 'Today' }, { href: '/patients', label: 'Patients' }] },
-  lab_technician: { label: 'Laboratory', color: '#a32c62', nav: [{ href: '/', label: 'Lab orders' }] },
+  lab_technician: { label: 'Laboratory', color: '#a32c62', nav: [{ href: '/', label: 'Lab orders' }, { href: '/file-check', label: 'Check a file' }] },
   billing_officer: { label: 'Billing', color: '#7a5c00', nav: [{ href: '/', label: 'Patients and bills' }] },
   administrator: { label: 'Administration', color: '#46536b', nav: [
-    { href: '/', label: 'Staff' }, { href: '/doctors', label: 'Hours and leave' }, { href: '/audit', label: 'Audit log' }] },
+    { href: '/', label: 'Staff' }, { href: '/doctors', label: 'Hours and leave' }, { href: '/reports', label: 'Reports' }, { href: '/file-check', label: 'Check a file' }, { href: '/audit', label: 'Audit log' }] },
 };
 /** Which roles may open which page. The API checks again; this only avoids dead ends. */
 export const PAGE_ROLES: { path: RegExp; roles: Role[] }[] = [
@@ -20,6 +20,7 @@ export const PAGE_ROLES: { path: RegExp; roles: Role[] }[] = [
   { path: /^\/visits\/[^/]+$/, roles: ['doctor', 'nurse', 'patient'] },
   { path: /^\/(records|bills|consent)$/, roles: ['patient'] },
   { path: /^\/waitlist$/, roles: ['receptionist'] },
-  { path: /^\/(doctors|audit)$/, roles: ['administrator'] },
+  { path: /^\/(doctors|audit|reports)$/, roles: ['administrator'] },
+  { path: /^\/file-check$/, roles: ['administrator', 'lab_technician'] },
 ];
 export const mayOpen = (path: string, role: Role) => path === '/' || PAGE_ROLES.some((p) => p.path.test(path) && p.roles.includes(role));

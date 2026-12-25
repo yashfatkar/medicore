@@ -1,6 +1,7 @@
 import pg from 'pg';
 import { pino } from 'pino';
 import { createClient } from 'redis';
+import { createAnalytics } from './analytics.js';
 import { createApi } from './api.js';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
@@ -9,7 +10,7 @@ import { redisLimiter } from './rate-limit.js';
 const config = loadConfig();
 const logger = pino({ level: config.LOG_LEVEL });
 
-const pool = new pg.Pool({ connectionString: config.DATABASE_URL, max: 10, connectionTimeoutMillis: 2000 });
+const pool = new pg.Pool({ connectionString: config.DATABASE_URL, max: 15, connectionTimeoutMillis: 2000 });
 pool.on('error', (err) => logger.error({ err }, 'idle database connection failed'));
 
 const redis = createClient({ url: config.REDIS_URL, disableOfflineQueue: true });
@@ -20,6 +21,7 @@ redis.connect().catch((err) => logger.warn({ err }, 'redis not connected'));
 const app = createApp({
   logger,
   api: createApi({ pool, logger, limiter: redisLimiter(redis), jwtSecret: config.JWT_SECRET, cookieSecure: config.COOKIE_SECURE,
+    analytics: createAnalytics({ url: config.ANALYTICS_URL, key: config.ANALYTICS_KEY, logger }),
     allowEarlyCheckIn: config.ALLOW_EARLY_CHECK_IN }),
   checks: { database: () => pool.query('SELECT 1'), redis: () => redis.ping() },
 });

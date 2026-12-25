@@ -16,7 +16,7 @@ export function fakeApi(answers: Record<string, Answer>) {
   vi.stubGlobal('fetch', vi.fn(async (input: string, init: RequestInit = {}) => {
     const url = new URL(input, 'http://test');
     const key = `${init.method ?? 'GET'} ${url.pathname.replace('/api/v1', '')}`;
-    const body = init.body ? JSON.parse(init.body as string) : undefined;
+    const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
     calls.push({ key, body, headers: (init.headers ?? {}) as Record<string, string>, url });
     if (!(key in answers)) throw new Error(`Unexpected call: ${key}`);
     const a = answers[key];

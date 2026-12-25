@@ -9,6 +9,9 @@ const schema = z.object({
   JWT_SECRET: z.string().min(32),
   // Secure cookies need HTTPS. Turn off only on your own computer.
   COOKIE_SECURE: z.stringbool().default(true),
+  // The report service. Without both settings, reports are off and the rest works.
+  ANALYTICS_URL: z.preprocess((v) => v || undefined, z.url().optional()),
+  ANALYTICS_KEY: z.preprocess((v) => v || undefined, z.string().min(32).optional()),
   // For demos only: check in patients before the day of the appointment.
   ALLOW_EARLY_CHECK_IN: z.stringbool().default(false),
 });

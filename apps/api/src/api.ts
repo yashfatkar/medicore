@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import type { Analytics } from './analytics.js';
 import { createAuth, type AuthDeps } from './auth.js';
 import { one } from './db.js';
 import { ok, protectedRoutes } from './http.js';
@@ -6,10 +7,11 @@ import { appointmentRoutes } from './modules/appointments.js';
 import { billingRoutes } from './modules/billing.js';
 import { clinicalRoutes } from './modules/clinical.js';
 import { peopleRoutes } from './modules/people.js';
+import { reportRoutes } from './modules/reports.js';
 import { schedulingRoutes } from './modules/scheduling.js';
 
 /** Everything under /api/v1. */
-export function createApi(deps: AuthDeps) {
+export function createApi(deps: AuthDeps & { analytics: Analytics }) {
   const auth = createAuth(deps);
   const { router: secured, route } = protectedRoutes({ ...deps, authenticate: auth.authenticate });
 
@@ -28,6 +30,7 @@ export function createApi(deps: AuthDeps) {
   appointmentRoutes(route, deps.allowEarlyCheckIn);
   clinicalRoutes(route);
   billingRoutes(route);
+  reportRoutes(route, deps.analytics);
 
   return Router()
     .use((_req, res, next) => { res.setHeader('cache-control', 'no-store'); next(); })

@@ -11,9 +11,9 @@ React Hook Form with Zod for the larger forms.
 | Reception | The day, patients, registration, booking, consent, waiting list |
 | Doctor | Own day, patients in care, visit with notes, diagnoses, prescriptions and lab orders |
 | Nurse | The day of the department, check-in, patient records in care |
-| Laboratory | Samples to collect, results, corrections |
+| Laboratory | Samples to collect, results, corrections, file check |
 | Billing | Patients, bills, simulated payments |
-| Administration | Staff, departments, working hours, leave, audit log |
+| Administration | Staff, departments, working hours, leave, reports, file check, audit log |
 
 ## Decisions
 

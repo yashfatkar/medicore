@@ -55,6 +55,11 @@ insert, so only one can succeed. A test sends 20 bookings at once and expects on
 PostgreSQL can report a losing booking as an overlap (`23P01`) or, under heavy
 contention, a deadlock (`40P01`). The API retries a deadlock and reports an overlap as 409.
 
+## Reporting columns
+
+`appointments.checked_in_at` is set by a trigger at check-in. Migration 008 filled it for
+older rows from the audit log.
+
 ## Limits
 
 - `consents_one_active_idx` cannot consider the clock, so an expired consent must be
