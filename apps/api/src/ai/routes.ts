@@ -2,33 +2,20 @@
 import type pg from 'pg';
 import { z } from 'zod';
 import { activeConsent, requirePatientAccess, type Me } from '../access.js';
-import { one, rows, type Queryable, type Row } from '../db.js';
+import { one, rows, type Queryable } from '../db.js';
 import { AppError, conflict, Denied, notFound } from '../errors.js';
 import { created, idParam, limits, ok, paged, pageQuery, type Route, type Stream } from '../http.js';
-import type { RateLimiter } from '../rate-limit.js';
 import { AiProblem, shapes, type AiClient } from './client.js';
+import type { Gate } from './gate.js';
 import { contentHash, searchByMeaning, searchByWords, type Passage } from './knowledge.js';
 
-interface Deps { pool: pg.Pool; ai: AiClient; limiter: RateLimiter; perTenMinutes: number }
+interface Deps { pool: pg.Pool; ai: AiClient; gate: Gate }
 type Outcome = 'answered' | 'not_found' | 'refused' | 'sources_only' | 'cancelled' | 'failed';
 interface RunLog { kind: 'answer' | 'summary'; outcome: Outcome; reason?: string; documents?: string[]; score?: number; run?: { model: string; prompt: string; tokensIn: number; tokensOut: number } }
 
 const roles = z.enum(['patient', 'receptionist', 'doctor', 'nurse', 'lab_technician', 'billing_officer', 'administrator']);
 
-export function aiRoutes(route: Route, stream: Stream, { pool, ai, limiter, perTenMinutes }: Deps) {
-  const settings = async (hospitalId: string) => (await one(pool, `SELECT coalesce(s.enabled, true) AS enabled, s.answer_prompt, s.summary_prompt, coalesce(s.daily_tokens, 200000) AS daily_tokens,
-      (SELECT coalesce(sum(tokens_in + tokens_out), 0)::bigint FROM ai_runs r WHERE r.hospital_id = h.id
-        AND r.created_at >= (now() AT TIME ZONE h.time_zone)::date::timestamp AT TIME ZONE h.time_zone) AS used_today
-    FROM hospitals h LEFT JOIN ai_settings s ON s.hospital_id = h.id WHERE h.id = $1`, [hospitalId]))!;
-
-  /** Switch, budget and speed limit, checked before any work. */
-  async function requireAi(me: Me): Promise<Row> {
-    const s = await settings(me.hospitalId);
-    if (!s.enabled) throw new AppError(503, 'ASSISTANT_OFF', 'The assistant is switched off. Everything else works as usual');
-    if (s.usedToday >= s.dailyTokens) throw new AppError(503, 'ASSISTANT_BUDGET', 'The assistant has reached its limit for today. Everything else works as usual');
-    if (await limiter.hit(`ai:${me.userId}`, 600) > perTenMinutes) throw new AppError(429, 'TOO_MANY_QUESTIONS', 'You have asked many questions. Try again in a few minutes');
-    return s;
-  }
+export function aiRoutes(route: Route, stream: Stream, { pool, ai, gate: { settings, requireAi } }: Deps) {
   const save = async (me: Me, requestId: string, start: number, r: RunLog) => (await one(pool, `INSERT INTO ai_runs
       (hospital_id, user_id, kind, outcome, reason, model, prompt, document_ids, best_score, tokens_in, tokens_out, ms, request_id)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
@@ -173,19 +160,22 @@ export function aiRoutes(route: Route, stream: Stream, { pool, ai, limiter, perT
         count(*) FILTER (WHERE outcome = 'cancelled') AS cancelled, round(percentile_cont(0.5) WITHIN GROUP (ORDER BY ms) FILTER (WHERE outcome = 'answered'))::int AS median_ms,
         round(percentile_cont(0.9) WITHIN GROUP (ORDER BY ms) FILTER (WHERE outcome = 'answered'))::int AS p90_ms,
         count(f.run_id) FILTER (WHERE f.helpful) AS helpful, count(f.run_id) FILTER (WHERE NOT f.helpful) AS not_helpful
-      FROM ai_runs r LEFT JOIN ai_feedback f ON f.run_id = r.id WHERE r.hospital_id = $1 AND r.created_at > now() - interval '7 days'`, [me.hospitalId]);
+      FROM ai_runs r LEFT JOIN ai_feedback f ON f.run_id = r.id WHERE r.hospital_id = $1 AND r.kind <> 'agent' AND r.created_at > now() - interval '7 days'`, [me.hospitalId]);
+    const helper = await one(db, `SELECT count(*) AS total, count(*) FILTER (WHERE status IN ('done', 'undone')) AS approved, count(*) FILTER (WHERE status = 'undone') AS undone,
+        count(*) FILTER (WHERE status IN ('cancelled', 'expired')) AS dropped, count(*) FILTER (WHERE status IN ('escalated', 'refused')) AS not_possible, count(*) FILTER (WHERE source = 'mcp') AS from_mcp
+      FROM agent_runs WHERE hospital_id = $1 AND created_at > now() - interval '7 days'`, [me.hospitalId]);
     const comments = await rows(db, `SELECT f.run_id AS id, f.comment, f.created_at, r.kind, r.prompt, r.request_id FROM ai_feedback f JOIN ai_runs r ON r.id = f.run_id
       WHERE r.hospital_id = $1 AND NOT f.helpful ORDER BY f.created_at DESC LIMIT 20`, [me.hospitalId]);
     const waiting = (await one(db, `SELECT count(*) AS n FROM knowledge_documents WHERE hospital_id = $1 AND status = 'approved' AND indexed_version < version`, [me.hospitalId]))!.n;
-    return ok({ settings: await settings(me.hospitalId), service: await info(res.locals.requestId), stats, comments, documentsWaiting: waiting });
+    return ok({ settings: await settings(me.hospitalId), service: await info(res.locals.requestId), stats, helper, comments, documentsWaiting: waiting });
   });
 
   route('patch', '/ai/settings', {
     action: 'ai.settings', roles: ['administrator'],
-    body: z.strictObject({ enabled: z.boolean().optional(), answerPrompt: z.string().max(20).nullable().optional(), summaryPrompt: z.string().max(20).nullable().optional(), dailyTokens: z.number().int().min(0).max(100_000_000).optional() })
+    body: z.strictObject({ enabled: z.boolean().optional(), agentEnabled: z.boolean().optional(), agentPrompt: z.string().max(20).nullable().optional(), answerPrompt: z.string().max(20).nullable().optional(), summaryPrompt: z.string().max(20).nullable().optional(), dailyTokens: z.number().int().min(0).max(100_000_000).optional() })
       .refine((b) => Object.keys(b).length > 0, 'Send at least one setting'),
   }, async ({ db, me, body, res }) => {
-    const wanted = [['answer', body.answerPrompt], ['summary', body.summaryPrompt]].filter(([, v]) => v);
+    const wanted = [['answer', body.answerPrompt], ['summary', body.summaryPrompt], ['agent', body.agentPrompt]].filter(([, v]) => v);
     if (wanted.length) {
       const known = await info(res.locals.requestId);
       if (!known) throw new AppError(503, 'ASSISTANT_UNAVAILABLE', 'The AI service does not answer, so the version cannot be checked');
@@ -194,8 +184,8 @@ export function aiRoutes(route: Route, stream: Stream, { pool, ai, limiter, perT
     const has = (k: string) => k in body;
     await db.query('INSERT INTO ai_settings (hospital_id) VALUES ($1) ON CONFLICT DO NOTHING', [me.hospitalId]);
     await db.query(`UPDATE ai_settings SET enabled = coalesce($2, enabled), answer_prompt = CASE WHEN $3 THEN $4 ELSE answer_prompt END, summary_prompt = CASE WHEN $5 THEN $6 ELSE summary_prompt END,
-      daily_tokens = coalesce($7, daily_tokens), updated_by = $8, updated_at = now() WHERE hospital_id = $1`,
-    [me.hospitalId, body.enabled ?? null, has('answerPrompt'), body.answerPrompt ?? null, has('summaryPrompt'), body.summaryPrompt ?? null, body.dailyTokens ?? null, me.userId]);
+      daily_tokens = coalesce($7, daily_tokens), agent_enabled = coalesce($9, agent_enabled), agent_prompt = CASE WHEN $10 THEN $11 ELSE agent_prompt END, updated_by = $8, updated_at = now() WHERE hospital_id = $1`,
+    [me.hospitalId, body.enabled ?? null, has('answerPrompt'), body.answerPrompt ?? null, has('summaryPrompt'), body.summaryPrompt ?? null, body.dailyTokens ?? null, me.userId, body.agentEnabled ?? null, has('agentPrompt'), body.agentPrompt ?? null]);
     return ok(body, { metadata: body });
   });
 }

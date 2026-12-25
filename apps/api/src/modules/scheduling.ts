@@ -1,9 +1,10 @@
 // Free slots, leave and the waiting list.
+import type pg from 'pg';
 import { z } from 'zod';
 import { requirePatientAccess, type Me } from '../access.js';
 import { one, rows, type Queryable } from '../db.js';
 import { AppError, conflict, notFound } from '../errors.js';
-import { created, idParam, limits, ok, paged, pageQuery, type Route } from '../http.js';
+import { created, idParam, limits, ok, paged, pageQuery, type Reply, type Route } from '../http.js';
 import { notify } from '../messages.js';
 import { freeSlots, lockDoctor, withdrawOffer } from '../scheduling.js';
 
@@ -12,6 +13,31 @@ const ENTRY = `SELECT w.id, w.patient_id, p.full_name AS patient_name, w.provide
     w.status, w.offer_expires_at, w.appointment_id, a.starts_at, a.ends_at, w.created_at
   FROM waitlist_entries w JOIN patients p ON p.id = w.patient_id JOIN staff s ON s.id = w.provider_id
     LEFT JOIN appointments a ON a.id = w.appointment_id`;
+
+export async function joinWaitlist(db: pg.PoolClient, me: Me, body: { patientId: string; providerId: string; fromDate: string; toDate: string }): Promise<Reply> {
+  await requirePatientAccess(db, me, body.patientId, 'scheduling');
+  if (!(await lockDoctor(db, me.hospitalId, body.providerId, 'booking'))?.bookable) {
+    throw new AppError(422, 'NOT_A_DOCTOR', 'Choose an active doctor of this hospital');
+  }
+  const w = await one(db, `INSERT INTO waitlist_entries (hospital_id, patient_id, provider_id, from_date, to_date)
+    VALUES ($1, $2, $3, $4, $5) RETURNING id`, [me.hospitalId, body.patientId, body.providerId, body.fromDate, body.toDate]);
+  return created(await one(db, `${ENTRY} WHERE w.id = $1`, [w!.id]), { entityId: w!.id, patientId: body.patientId });
+}
+
+async function lockEntry(db: Queryable, me: Me, id: string) {
+  const w = await one(db, 'SELECT *, offer_expires_at <= now() AS late FROM waitlist_entries WHERE id = $1 AND hospital_id = $2 FOR UPDATE', [id, me.hospitalId]);
+  if (!w) throw notFound();
+  await requirePatientAccess(db, me, w.patientId, 'scheduling');
+  return w as { id: string; patientId: string; appointmentId: string; status: string; late: boolean };
+}
+
+export async function leaveWaitlist(db: pg.PoolClient, me: Me, id: string): Promise<Reply> {
+  const w = await lockEntry(db, me, id);
+  if (w.status === 'offered') await withdrawOffer(db, w, 'cancelled');
+  else if (w.status === 'waiting') await db.query(`UPDATE waitlist_entries SET status = 'cancelled' WHERE id = $1`, [id]);
+  else throw conflict('INVALID_TRANSITION', `This entry is already ${w.status}`);
+  return { status: 204, body: null, entityId: id, patientId: w.patientId };
+}
 
 export function schedulingRoutes(route: Route) {
   route('get', '/providers/:id/availability', {
@@ -53,15 +79,7 @@ export function schedulingRoutes(route: Route) {
     body: z.strictObject({ patientId: z.uuid(), providerId: z.uuid(), fromDate: z.iso.date(), toDate: z.iso.date() })
       .refine((b) => b.toDate >= b.fromDate, { path: ['toDate'], message: 'Must not be before fromDate' })
       .refine((b) => b.toDate >= new Date().toISOString().slice(0, 10), { path: ['toDate'], message: 'Must not be in the past' }),
-  }, async ({ db, me, body }) => {
-    await requirePatientAccess(db, me, body.patientId, 'scheduling');
-    if (!(await lockDoctor(db, me.hospitalId, body.providerId, 'booking'))?.bookable) {
-      throw new AppError(422, 'NOT_A_DOCTOR', 'Choose an active doctor of this hospital');
-    }
-    const w = await one(db, `INSERT INTO waitlist_entries (hospital_id, patient_id, provider_id, from_date, to_date)
-      VALUES ($1, $2, $3, $4, $5) RETURNING id`, [me.hospitalId, body.patientId, body.providerId, body.fromDate, body.toDate]);
-    return created(await one(db, `${ENTRY} WHERE w.id = $1`, [w!.id]), { entityId: w!.id, patientId: body.patientId });
-  });
+  }, ({ db, me, body }) => joinWaitlist(db, me, body));
 
   route('get', '/waitlist', {
     action: 'waitlist.list', roles: ['patient', 'receptionist'],
@@ -69,13 +87,6 @@ export function schedulingRoutes(route: Route) {
   }, async ({ db, me, query }) => paged(await rows(db, `${ENTRY} WHERE w.hospital_id = $1 AND ($2::boolean OR w.patient_id = $3)
       AND ($4::waitlist_status IS NULL OR w.status = $4) ORDER BY w.created_at, w.id LIMIT $5 OFFSET $6`,
   [me.hospitalId, me.roles.includes('receptionist'), me.patientId, query.status ?? null, ...limits(query)]), query));
-
-  async function lockEntry(db: Queryable, me: Me, id: string) {
-    const w = await one(db, 'SELECT *, offer_expires_at <= now() AS late FROM waitlist_entries WHERE id = $1 AND hospital_id = $2 FOR UPDATE', [id, me.hospitalId]);
-    if (!w) throw notFound();
-    await requirePatientAccess(db, me, w.patientId, 'scheduling');
-    return w as { id: string; patientId: string; appointmentId: string; status: string; late: boolean };
-  }
 
   route('post', '/waitlist/:id/accept', { action: 'waitlist.accept', roles: ['patient', 'receptionist'], params: idParam },
     async ({ db, me, params: { id } }) => {
@@ -97,11 +108,5 @@ export function schedulingRoutes(route: Route) {
     });
 
   route('delete', '/waitlist/:id', { action: 'waitlist.leave', roles: ['patient', 'receptionist'], params: idParam },
-    async ({ db, me, params: { id } }) => {
-      const w = await lockEntry(db, me, id);
-      if (w.status === 'offered') await withdrawOffer(db, w, 'cancelled');
-      else if (w.status === 'waiting') await db.query(`UPDATE waitlist_entries SET status = 'cancelled' WHERE id = $1`, [id]);
-      else throw conflict('INVALID_TRANSITION', `This entry is already ${w.status}`);
-      return { status: 204, body: null, entityId: id, patientId: w.patientId };
-    });
+    ({ db, me, params: { id } }) => leaveWaitlist(db, me, id));
 }

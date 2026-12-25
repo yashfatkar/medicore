@@ -5,7 +5,7 @@ const ASK = { href: '/assistant', label: 'Ask MediCore' };
 /** Each role follows its own colour, like the lines painted on a hospital floor. */
 export const ROLES: Record<Role, { label: string; color: string; nav: { href: string; label: string }[] }> = {
   patient: { label: 'Patient', color: '#1f5fa8', nav: [
-    { href: '/', label: 'Appointments' }, { href: '/records', label: 'Records' }, { href: '/bills', label: 'Bills' }, { href: '/consent', label: 'Consent' }, ASK] },
+    { href: '/', label: 'Appointments' }, { href: '/records', label: 'Records' }, { href: '/bills', label: 'Bills' }, { href: '/consent', label: 'Consent' }, { href: '/helper', label: 'Helper' }, ASK] },
   receptionist: { label: 'Reception', color: '#ad4a0c', nav: [
     { href: '/', label: 'Today' }, { href: '/patients', label: 'Patients' }, { href: '/waitlist', label: 'Waiting list' }, ASK] },
   doctor: { label: 'Doctor', color: '#0a6e55', nav: [{ href: '/', label: 'My day' }, { href: '/patients', label: 'Patients' }, ASK] },
@@ -20,7 +20,7 @@ export const PAGE_ROLES: { path: RegExp; roles: Role[] }[] = [
   { path: /^\/patients$/, roles: ['receptionist', 'doctor', 'nurse'] },
   { path: /^\/patients\/[^/]+$/, roles: ['receptionist', 'doctor', 'nurse', 'billing_officer'] },
   { path: /^\/visits\/[^/]+$/, roles: ['doctor', 'nurse', 'patient'] },
-  { path: /^\/(records|bills|consent)$/, roles: ['patient'] },
+  { path: /^\/(records|bills|consent|helper)$/, roles: ['patient'] },
   { path: /^\/waitlist$/, roles: ['receptionist'] },
   { path: /^\/(doctors|audit|reports|messages|documents|ai)$/, roles: ['administrator'] },
   { path: /^\/file-check$/, roles: ['administrator', 'lab_technician'] },

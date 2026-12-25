@@ -3,6 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import pg from 'pg';
 import { pino } from 'pino';
 import { z } from 'zod';
+import { expireRuns } from './agent/run.js';
 import { createAi } from './ai/client.js';
 import { indexKnowledge } from './ai/knowledge.js';
 import { deliverExchanges } from './exchange.js';
@@ -24,6 +25,7 @@ pool.on('error', (err) => logger.error({ err }, 'idle database connection failed
 const jobs: Record<string, () => Promise<unknown>> = {
   offers: () => expireOffers(pool),
   reminders: () => queueReminders(pool),
+  helper: () => expireRuns(pool),
 };
 if (PARTNER_URL && PARTNER_KEY) {
   const partner = { url: PARTNER_URL, key: PARTNER_KEY };

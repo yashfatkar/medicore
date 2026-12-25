@@ -64,5 +64,9 @@ Base address: `http://localhost:4000/api/v1`. The full OpenAPI file comes in Par
 | PUT `/assistant/runs/:id/feedback` | the person who asked |
 | POST `/patients/:id/overview` (answer in steps) | treating doctor/nurse, with consent for AI |
 | GET/POST `/documents`, GET/PUT `/documents/:id`, POST `/documents/:id/withdraw` | administrator |
+| POST `/agent/runs`, POST `/agent/runs/:id/continue` (answer in steps, see [Agent](agent.md)) | patient (own), receptionist |
+| GET `/agent/runs/latest`, GET `/agent/runs/:id` | the person who asked |
+| POST `/agent/runs/:id/approve`, `/undo`, `/cancel` | the person who asked |
+| POST `/mcp` (MCP) | logged in, tools by role |
 | GET `/ai/status`, PATCH `/ai/settings` | administrator |
 | GET `/audit-logs` | administrator |

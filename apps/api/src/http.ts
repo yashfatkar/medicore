@@ -48,6 +48,14 @@ export function parse<S extends Schema>(schema: S, value: unknown): z.output<S> 
   return result.data;
 }
 
+export async function writeAudit(db: Pick<pg.Pool, 'query'>, me: Me, action: string, outcome: string, requestId: string,
+  about: About, reason?: string) {
+  await db.query(`INSERT INTO audit_logs (hospital_id, actor_user_id, action, entity_type, entity_id, patient_id,
+      outcome, reason, request_id, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+  [me.hospitalId, me.userId, action, action.split('.')[0], about.entityId ?? null, about.patientId ?? null,
+    outcome, reason ?? null, requestId, JSON.stringify(about.metadata ?? {})]);
+}
+
 export interface ApiDeps { pool: pg.Pool; logger: Logger; authenticate(req: Request): Promise<Me> }
 
 /**
@@ -56,14 +64,6 @@ export interface ApiDeps { pool: pg.Pool; logger: Logger; authenticate(req: Requ
  */
 export function protectedRoutes({ pool, logger, authenticate }: ApiDeps) {
   const router = Router();
-
-  async function audit(db: Pick<pg.Pool, 'query'>, me: Me, action: string, outcome: string, requestId: string,
-    about: About, reason?: string) {
-    await db.query(`INSERT INTO audit_logs (hospital_id, actor_user_id, action, entity_type, entity_id, patient_id,
-        outcome, reason, request_id, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-    [me.hospitalId, me.userId, action, action.split('.')[0], about.entityId ?? null, about.patientId ?? null,
-      outcome, reason ?? null, requestId, JSON.stringify(about.metadata ?? {})]);
-  }
 
   function route<P extends Schema | undefined = undefined, Q extends Schema | undefined = undefined,
     B extends Schema | undefined = undefined>(
@@ -99,12 +99,12 @@ export function protectedRoutes({ pool, logger, authenticate }: ApiDeps) {
                 throw new AppError(422, 'IDEMPOTENCY_KEY_REUSED', 'This Idempotency-Key was used for a different request');
               }
               res.setHeader('idempotent-replay', 'true');
-              await audit(db, me, spec.action, 'allowed', requestId, { metadata: { replay: true } });
+              await writeAudit(db, me, spec.action, 'allowed', requestId, { metadata: { replay: true } });
               return { status: old!.responseCode as number, body: old!.responseBody };
             }
           }
           const out = await handler({ db, me, res, ...input });
-          await audit(db, me, spec.action, 'allowed', requestId, out);
+          await writeAudit(db, me, spec.action, 'allowed', requestId, out);
           if (key) {
             await db.query('UPDATE idempotency_keys SET response_code = $3, response_body = $4 WHERE user_id = $1 AND key = $2',
               [me.userId, key, out.status, JSON.stringify(out.body)]);
@@ -117,7 +117,7 @@ export function protectedRoutes({ pool, logger, authenticate }: ApiDeps) {
         if (err instanceof Denied) {
           // The transaction was undone, so record the refusal separately.
           const id = z.uuid().safeParse(req.params.id).data;
-          await audit(pool, me, spec.action, 'denied', requestId, { entityId: id, ...err.target }, err.reason);
+          await writeAudit(pool, me, spec.action, 'denied', requestId, { entityId: id, ...err.target }, err.reason);
           logger.warn({ requestId, action: spec.action, reason: err.reason, userId: me.userId }, 'access denied');
         }
         throw fromDatabase(err);
@@ -146,7 +146,7 @@ export function protectedRoutes({ pool, logger, authenticate }: ApiDeps) {
           me, requestId, signal: left.signal,
           params: (spec.params && parse(spec.params, req.params)) as Out<P>, body: (spec.body && parse(spec.body, req.body ?? {})) as Out<B>,
           async begin(about) {
-            await audit(pool, me, spec.action, 'allowed', requestId, about);
+            await writeAudit(pool, me, spec.action, 'allowed', requestId, about);
             res.status(200).setHeader('content-type', 'application/x-ndjson; charset=utf-8');
             res.setHeader('cache-control', 'no-store, no-transform'); // must not be collected or compressed on the way
             res.flushHeaders();
@@ -156,7 +156,7 @@ export function protectedRoutes({ pool, logger, authenticate }: ApiDeps) {
         res.end();
       } catch (err) {
         if (err instanceof Denied) {
-          await audit(pool, me, spec.action, 'denied', requestId, { entityId: z.uuid().safeParse(req.params.id).data, ...err.target }, err.reason);
+          await writeAudit(pool, me, spec.action, 'denied', requestId, { entityId: z.uuid().safeParse(req.params.id).data, ...err.target }, err.reason);
           logger.warn({ requestId, action: spec.action, reason: err.reason, userId: me.userId }, 'access denied');
         }
         if (!res.headersSent) throw fromDatabase(err);

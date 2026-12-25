@@ -1,8 +1,9 @@
+import type pg from 'pg';
 import { z } from 'zod';
-import { requirePatientAccess, type Role } from '../access.js';
+import { requirePatientAccess, type Me, type Role } from '../access.js';
 import { one, rows } from '../db.js';
 import { conflict, Denied, notFound } from '../errors.js';
-import { created, idParam, limits, ok, paged, pageQuery, type Route } from '../http.js';
+import { created, idParam, limits, ok, paged, pageQuery, type Reply, type Route } from '../http.js';
 import { notify } from '../messages.js';
 import { offerSlot, requireBookable, type FreedSlot } from '../scheduling.js';
 
@@ -27,20 +28,60 @@ const times = <S extends z.ZodRawShape>(more: S) => z.strictObject({ ...more, st
     if (!(minutes >= 5 && minutes <= 240)) ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'An appointment lasts 5 minutes to 4 hours' });
   });
 
+// The three changes. The pages, the agent and MCP all use these, so the same rules hold everywhere.
+type Period = { startsAt: string; endsAt: string };
+export async function bookAppointment(db: pg.PoolClient, me: Me, body: Period & { patientId: string; providerId: string; reason?: string }): Promise<Reply> {
+  await requirePatientAccess(db, me, body.patientId, 'scheduling');
+  await requireBookable(db, me.hospitalId, body.providerId, body.startsAt, body.endsAt);
+  // The database refuses an overlap; see docs/database.md.
+  const a = await one(db, `INSERT INTO appointments (hospital_id, patient_id, provider_id, starts_at, ends_at, reason, created_by)
+    VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+  [me.hospitalId, body.patientId, body.providerId, body.startsAt, body.endsAt, body.reason ?? null, me.userId]);
+  await notify(db, 'booked', a!.id);
+  return created(await one(db, `${VIEW} WHERE a.id = $1`, [a!.id]), { entityId: a!.id, patientId: body.patientId });
+}
+
+export async function changeAppointment(db: pg.PoolClient, me: Me, id: string, status: keyof typeof MOVES, allowEarlyCheckIn = false): Promise<Reply> {
+  const a = await one(db, `SELECT a.*, (a.starts_at AT TIME ZONE h.time_zone)::date <= (now() AT TIME ZONE h.time_zone)::date AS day_reached
+    FROM appointments a JOIN hospitals h ON h.id = a.hospital_id WHERE a.id = $1 AND a.hospital_id = $2 FOR UPDATE OF a`, [id, me.hospitalId]);
+  if (!a) throw notFound();
+  await requirePatientAccess(db, me, a.patientId, 'scheduling');
+  const move = MOVES[status];
+  if (!move.roles.some((r) => me.roles.includes(r))) {
+    throw new Denied(403, 'FORBIDDEN', 'Your role does not allow this action', 'role_not_allowed', { entityId: id, patientId: a.patientId });
+  }
+  if (!move.from.includes(a.status)) throw conflict('INVALID_TRANSITION', `Cannot change from ${a.status} to ${status}`);
+  if (status === 'checked_in' && !a.dayReached && !allowEarlyCheckIn) {
+    throw conflict('TOO_EARLY', 'Check-in opens on the day of the appointment');
+  }
+  if (status === 'no_show' && a.startsAt > new Date()) throw conflict('TOO_EARLY', 'The appointment has not started yet');
+  await db.query('UPDATE appointments SET status = $2 WHERE id = $1', [id, status]);
+  if (status === 'cancelled') {
+    await notify(db, 'cancelled', id);
+    await offerSlot(db, a as unknown as FreedSlot);
+  }
+  return ok(await one(db, `${VIEW} WHERE a.id = $1`, [id]),
+    { entityId: id, patientId: a.patientId, metadata: { from: a.status, to: status } });
+}
+
+export async function moveAppointment(db: pg.PoolClient, me: Me, id: string, body: Period): Promise<Reply> {
+  const a = await one(db, 'SELECT * FROM appointments WHERE id = $1 AND hospital_id = $2 FOR UPDATE', [id, me.hospitalId]);
+  if (!a) throw notFound();
+  await requirePatientAccess(db, me, a.patientId, 'scheduling');
+  if (a.status !== 'booked') throw conflict('INVALID_TRANSITION', `Cannot move a ${a.status} appointment`);
+  await requireBookable(db, me.hospitalId, a.providerId, body.startsAt, body.endsAt);
+  await db.query('UPDATE appointments SET starts_at = $2, ends_at = $3 WHERE id = $1', [id, body.startsAt, body.endsAt]);
+  await notify(db, 'moved', id);
+  await offerSlot(db, a as unknown as FreedSlot); // the old time is free now
+  return ok(await one(db, `${VIEW} WHERE a.id = $1`, [id]),
+    { entityId: id, patientId: a.patientId, metadata: { from: a.startsAt, to: body.startsAt } });
+}
+
 export function appointmentRoutes(route: Route, allowEarlyCheckIn = false) {
   route('post', '/appointments', {
     action: 'appointment.create', roles: ['receptionist', 'patient'], idempotent: true,
     body: times({ patientId: z.uuid(), providerId: z.uuid(), reason: z.string().trim().max(500).optional() }),
-  }, async ({ db, me, body }) => {
-    await requirePatientAccess(db, me, body.patientId, 'scheduling');
-    await requireBookable(db, me.hospitalId, body.providerId, body.startsAt, body.endsAt);
-    // The database refuses an overlap; see docs/database.md.
-    const a = await one(db, `INSERT INTO appointments (hospital_id, patient_id, provider_id, starts_at, ends_at, reason, created_by)
-      VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-    [me.hospitalId, body.patientId, body.providerId, body.startsAt, body.endsAt, body.reason ?? null, me.userId]);
-    await notify(db, 'booked', a!.id);
-    return created(await one(db, `${VIEW} WHERE a.id = $1`, [a!.id]), { entityId: a!.id, patientId: body.patientId });
-  });
+  }, ({ db, me, body }) => bookAppointment(db, me, body));
 
   route('get', '/appointments', {
     action: 'appointment.list', roles: ['patient', 'receptionist', 'doctor', 'nurse'],
@@ -69,41 +110,9 @@ export function appointmentRoutes(route: Route, allowEarlyCheckIn = false) {
   route('post', '/appointments/:id/status', {
     action: 'appointment.status', roles: ['patient', 'receptionist', 'nurse'], params: idParam,
     body: z.strictObject({ status: z.enum(['checked_in', 'cancelled', 'no_show']) }),
-  }, async ({ db, me, params: { id }, body: { status } }) => {
-    const a = await one(db, `SELECT a.*, (a.starts_at AT TIME ZONE h.time_zone)::date <= (now() AT TIME ZONE h.time_zone)::date AS day_reached
-      FROM appointments a JOIN hospitals h ON h.id = a.hospital_id WHERE a.id = $1 AND a.hospital_id = $2 FOR UPDATE OF a`, [id, me.hospitalId]);
-    if (!a) throw notFound();
-    await requirePatientAccess(db, me, a.patientId, 'scheduling');
-    const move = MOVES[status];
-    if (!move.roles.some((r) => me.roles.includes(r))) {
-      throw new Denied(403, 'FORBIDDEN', 'Your role does not allow this action', 'role_not_allowed', { entityId: id, patientId: a.patientId });
-    }
-    if (!move.from.includes(a.status)) throw conflict('INVALID_TRANSITION', `Cannot change from ${a.status} to ${status}`);
-    if (status === 'checked_in' && !a.dayReached && !allowEarlyCheckIn) {
-      throw conflict('TOO_EARLY', 'Check-in opens on the day of the appointment');
-    }
-    if (status === 'no_show' && a.startsAt > new Date()) throw conflict('TOO_EARLY', 'The appointment has not started yet');
-    await db.query('UPDATE appointments SET status = $2 WHERE id = $1', [id, status]);
-    if (status === 'cancelled') {
-      await notify(db, 'cancelled', id);
-      await offerSlot(db, a as unknown as FreedSlot);
-    }
-    return ok(await one(db, `${VIEW} WHERE a.id = $1`, [id]),
-      { entityId: id, patientId: a.patientId, metadata: { from: a.status, to: status } });
-  });
+  }, ({ db, me, params: { id }, body: { status } }) => changeAppointment(db, me, id, status, allowEarlyCheckIn));
 
   route('post', '/appointments/:id/reschedule', {
     action: 'appointment.reschedule', roles: ['patient', 'receptionist'], params: idParam, body: times({}),
-  }, async ({ db, me, params: { id }, body }) => {
-    const a = await one(db, 'SELECT * FROM appointments WHERE id = $1 AND hospital_id = $2 FOR UPDATE', [id, me.hospitalId]);
-    if (!a) throw notFound();
-    await requirePatientAccess(db, me, a.patientId, 'scheduling');
-    if (a.status !== 'booked') throw conflict('INVALID_TRANSITION', `Cannot move a ${a.status} appointment`);
-    await requireBookable(db, me.hospitalId, a.providerId, body.startsAt, body.endsAt);
-    await db.query('UPDATE appointments SET starts_at = $2, ends_at = $3 WHERE id = $1', [id, body.startsAt, body.endsAt]);
-    await notify(db, 'moved', id);
-    await offerSlot(db, a as unknown as FreedSlot); // the old time is free now
-    return ok(await one(db, `${VIEW} WHERE a.id = $1`, [id]),
-      { entityId: id, patientId: a.patientId, metadata: { from: a.startsAt, to: body.startsAt } });
-  });
+  }, ({ db, me, params: { id }, body }) => moveAppointment(db, me, id, body));
 }

@@ -234,6 +234,27 @@ services:
       api: { condition: service_healthy }
       ai: { condition: service_healthy }
 
+  # Measures the appointment helper. It never approves anything.
+  agent-eval:
+    profiles: [tools]
+    image: medicore-api
+    command: [node, dist/agent/evaluate.js]
+    environment: { DEMO_BASE_URL: "http://api:4000", DEMO_PASSWORD: "${DEMO_PASSWORD:-}" }
+    networks: [private]
+    depends_on:
+      api: { condition: service_healthy }
+      ai: { condition: service_healthy }
+
+  # Another program proposes a booking with MCP, and a person approves it.
+  agent-demo:
+    profiles: [tools]
+    image: medicore-api
+    command: [node, dist/agent/demo.js]
+    environment: { DEMO_BASE_URL: "http://api:4000", DEMO_PASSWORD: "${DEMO_PASSWORD:-}" }
+    networks: [private]
+    depends_on:
+      api: { condition: service_healthy }
+
   # Checks the sample files and prints the rejected rows.
   process-samples:
     profiles: [tools]

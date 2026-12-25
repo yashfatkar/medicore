@@ -34,6 +34,9 @@ erDiagram
   KNOWLEDGE_DOCUMENTS ||--o{ KNOWLEDGE_CHUNKS : "is cut into"
   KNOWLEDGE_CHUNKS ||--o{ CHUNK_EMBEDDINGS : "has for each model"
   USERS ||--o{ AI_RUNS : starts
+  USERS ||--o{ AGENT_RUNS : "asks and approves"
+  PATIENTS ||--o{ AGENT_RUNS : "is about"
+  AGENT_RUNS ||--o{ AGENT_STEPS : records
   AI_RUNS ||--o| AI_FEEDBACK : receives
   PATIENTS ||--o{ CONSENTS : gives
   PATIENTS |o--o{ AUDIT_LOGS : "is subject of"

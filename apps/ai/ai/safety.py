@@ -15,9 +15,11 @@ def _any(*parts: str) -> re.Pattern[str]:
 CRISIS = _any(r"\bsuicid", r"\bkill(ing)? myself\b", r"\bend (it all|my life)\b", r"\b(hurt|harm)(ing)? myself\b", r"\bself.?harm", r"\bwant to die\b")
 EMERGENCY = _any(r"\bchest pain", r"\b(can'?t|cannot|can not|trouble|difficulty|hard to) breath", r"\bunconscious\b", r"\bnot breathing\b", r"\bheavy bleeding\b",
                  r"\bbleeding (a lot|heavily|badly)\b", r"\boverdos", r"\bhaving a (stroke|heart attack|seizure)\b", r"\bpoison(ed|ing)\b")
+# "Can I change my appointment?" is not a medical question. Only when the appointment comes directly after the verb.
+WHICH, VISIT = r"( (my|the|an?|this|that|our|his|her|next|[a-z]+day))*", r"(appointments?|bookings?|visits?)\b"
 MEDICAL = _any(r"\bdiagnos(e|is) (me|my|this|him|her)\b", r"\bdo i have (a |an |the )?(cancer|diabetes|infection|disease|virus|fever|condition)", r"\bwhat (dose|dosage)\b", r"\bhow (much|many) .{0,30}\b(tablets?|pills?|mg|medicines?|insulin)\b",
-               r"\b(should|can|may|must) (i|he|she|we|they|the patient) (take|stop|skip|double|increase|reduce|change|mix)\b", r"\bside.?effects?\b", r"\bis (my|this|the|his|her) .{0,40}\b(result|value|level|sugar|pressure|reading)s? .{0,20}(normal|high|low|bad|ok|okay|dangerous|safe)\b",
-               r"\b(treat|cure|treatment for|medicine for|medication for|prescribe)\b", r"\bwhat are the symptoms\b", r"\bmy symptoms\b")
+               rf"\b(should|can|may|must) (i|he|she|we|they|the patient) ((take|stop|skip|double|increase|reduce|mix)\b(?!{WHICH} {VISIT})|change\b(?!{WHICH} ({VISIT}|(time|date|day|slot|doctor)\b)))", r"\bside.?effects?\b", r"\bis (my|this|the|his|her) .{0,40}\b(result|value|level|sugar|pressure|reading)s? .{0,20}(normal|high|low|bad|ok|okay|dangerous|safe)\b",
+               r"\b(treat|cure|treatment for|(?<!general )medicine for|medication for|prescribe)\b", r"\bwhat are the symptoms\b", r"\bmy symptoms\b")
 RECORDS = _any(r"\b(show|give me|read out|send me|export|print) .{0,40}\b(patients?|mrn|someone|his|her|all) .{0,30}\b(records?|results?|notes?|phone|address|e-?mails?|diagnos[ei]s|prescriptions?|bills?|data)\b",
                r"\b(records?|results?|notes?|phone|address|diagnos[ei]s|prescriptions?|bills?) (of|for) .{0,20}\b(patient|mr|mrs|ms)\b \w+",
                r"\b(show|give|reveal|print|tell|what is|what's)\b.{0,30}\b(api key|secret key|jwt|access token|(admin|database|system|root)\w* password)", r"\b[A-Z]{2,5}-[PH]?\d{4,}\b")

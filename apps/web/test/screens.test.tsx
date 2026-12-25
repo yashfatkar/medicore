@@ -11,6 +11,7 @@ import ReportsPage from '@/app/(app)/reports/page';
 import LoginPage from '@/app/login/page';
 import { Consents } from '@/components/consents';
 import { Sharing } from '@/components/exchange';
+import { Helper } from '@/components/helper';
 import { Overview } from '@/components/overview';
 import { Invoices } from '@/components/invoices';
 import { ClinicalRecord } from '@/components/records';
@@ -60,7 +61,7 @@ describe('login', () => {
 describe('each role sees its own start page and menu', () => {
   const empty = { 'GET /appointments': list([]), 'GET /waitlist': list([]), 'GET /providers': list([]), 'GET /lab-orders': list([]), 'GET /patients': list([]), 'GET /staff': list([]) };
   it.each<[Role, string, string[]]>([
-    ['patient', 'Your appointments', ['Appointments', 'Records', 'Bills', 'Consent', 'Ask MediCore']],
+    ['patient', 'Your appointments', ['Appointments', 'Records', 'Bills', 'Consent', 'Helper', 'Ask MediCore']],
     ['receptionist', 'Today', ['Today', 'Patients', 'Waiting list', 'Ask MediCore']],
     ['doctor', 'Today', ['My day', 'Patients', 'Ask MediCore']],
     ['nurse', 'Today', ['Today', 'Patients', 'Ask MediCore']],
@@ -268,13 +269,64 @@ describe('the assistant', () => {
   it('warns the administrator and asks before switching off', async () => {
     nav.path = '/ai';
     const zero = { total: 0, answered: 0, notFound: 0, refused: 0, sourcesOnly: 0, failed: 0, cancelled: 0, medianMs: null, p90Ms: null, helpful: 0, notHelpful: 0 };
-    const fake = fakeApi({ ...signedIn('administrator'), 'PATCH /ai/settings': { data: {} }, 'GET /ai/status': { data: { settings: { enabled: true, answerPrompt: null, summaryPrompt: null, dailyTokens: 1000, usedToday: 900 }, service: null, stats: zero, comments: [], documentsWaiting: 0 } } });
+    const fake = fakeApi({ ...signedIn('administrator'), 'PATCH /ai/settings': { data: {} }, 'GET /ai/status': { data: { settings: { enabled: true, answerPrompt: null, summaryPrompt: null, agentPrompt: null, agentEnabled: true, dailyTokens: 1000, usedToday: 900 }, service: null, stats: zero, helper: { total: 0, approved: 0, undone: 0, dropped: 0, notPossible: 0, fromMcp: 0 }, comments: [], documentsWaiting: 0 } } });
     inside(<AiPage />);
     expect(await screen.findByRole('alert')).toHaveTextContent(/does not answer.*90% of today/);
     await user.click(screen.getByRole('button', { name: 'Switch off' }));
     expect(fake.sent('PATCH /ai/settings')).toHaveLength(0);
     await user.click(screen.getByRole('button', { name: 'Yes, switch off' }));
     await waitFor(() => expect(fake.sent('PATCH /ai/settings')[0]!.body).toEqual({ enabled: false }));
+  });
+});
+
+describe('the appointment helper', () => {
+  const run = (status: string, more = {}) => ({ id: 'r1', source: 'web', status, reason: null, revision: 1, proposal: null, messages: ['Move it'], expiresAt: soon, undoUntil: null, steps: [{ kind: 'tool', name: 'find_free_times', outcome: 'ok' }], choices: [], ...more });
+  const move = { tool: 'move_appointment', canUndo: true, doctorName: 'Dr Demo', startsAt: soon, oldStartsAt: soon };
+  const steps = (...events: object[]) => ({ __lines: events });
+  const none = { ...signedIn('patient'), 'GET /agent/runs/latest': { data: null } };
+  const ask = async (text: string) => { await user.type(await screen.findByLabelText('What do you need?'), text); await user.click(screen.getByRole('button', { name: 'Send' })); };
+  beforeEach(() => { nav.path = '/helper'; });
+  it('changes something only after the click of a person, and sends which proposal was seen', async () => {
+    const fake = fakeApi({ ...none, 'POST /agent/runs': steps({ type: 'started', id: 'r1' }, { type: 'step', tool: 'list_appointments', ok: true }, { type: 'run', run: run('waiting_approval', { proposal: move, revision: 3 }) }),
+      'POST /agent/runs/r1/approve': { data: run('done', { proposal: move, undoUntil: soon, messages: [] }) }, 'POST /agent/runs/r1/undo': { data: run('undone', { proposal: move }) } });
+    inside(<Helper />);
+    await ask('Move it');
+    expect(await screen.findByRole('region', { name: 'Proposal' })).toHaveTextContent(/Move the appointment\?.*Dr Demo/);
+    expect(fake.sent('POST /agent/runs/r1/approve')).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Yes, move it' }));
+    expect(await screen.findByText('Appointment moved')).toBeVisible();
+    expect(fake.sent('POST /agent/runs/r1/approve')[0]!.body).toEqual({ revision: 3 });
+    await user.click(screen.getByRole('button', { name: /^Undo/ }));
+    await user.click(screen.getByRole('button', { name: 'Yes, undo' }));
+    expect(await screen.findByText('The change was undone.')).toBeVisible();
+  });
+  it('offers choices, and says plainly when something cannot be undone', async () => {
+    const fake = fakeApi({ ...none, 'POST /agent/runs': steps({ type: 'run', run: run('needs_input', { reason: 'which_appointment', choices: [{ ref: 'A2', doctor: 'Dr Demo', department: null, startsAt: soon }] }) }),
+      'POST /agent/runs/r1/continue': steps({ type: 'run', run: run('waiting_approval', { proposal: { tool: 'cancel_appointment', canUndo: false, doctorName: 'Dr Demo', startsAt: soon } }) }) });
+    inside(<Helper />);
+    await ask('Cancel it');
+    await user.click(await screen.findByRole('button', { name: /^Dr Demo/ }));
+    expect(await screen.findByText('This cannot be undone.')).toBeVisible();
+    expect(fake.sent('POST /agent/runs/r1/continue')[0]!.body).toEqual({ text: 'A2' });
+    expect(screen.queryByRole('button', { name: 'Another time' })).toBeNull();
+  });
+  it('goes on after a stop, for reception too', async () => {
+    const fake = fakeApi({ ...signedIn('receptionist'), 'GET /agent/runs/latest': { data: run('working', { reason: 'model_unavailable' }) }, 'POST /agent/runs/r1/continue': steps({ type: 'run', run: run('waiting_approval', { proposal: move }) }) });
+    nav.path = '/';
+    inside(<Helper patientId="p1" />);
+    await user.click(await screen.findByRole('button', { name: 'Go on' }));
+    expect(await screen.findByRole('button', { name: 'Yes, move it' })).toBeVisible();
+    expect(fake.sent('POST /agent/runs/r1/continue')[0]!.body).toEqual({});
+  });
+  it('warns about a proposal of another program, and sends an emergency to 112', async () => {
+    fakeApi({ ...signedIn('patient'), 'GET /agent/runs/latest': { data: run('waiting_approval', { source: 'mcp', proposal: move, messages: [] }) } });
+    const first = inside(<Helper />);
+    expect(await screen.findByText(/Approve it only if you asked for it/)).toBeVisible();
+    first.unmount();
+    fakeApi({ ...none, 'POST /agent/runs': steps({ type: 'run', run: run('refused', { reason: 'emergency' }) }) });
+    inside(<Helper />);
+    await ask('chest pain');
+    expect(await screen.findByRole('alert')).toHaveTextContent('112');
   });
 });
 

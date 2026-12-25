@@ -1,6 +1,7 @@
 # AI security (extension of Assessment 04)
 
-**Main rule: the model has no rights.** It gets text and returns text. It cannot open records, search, send or change anything.
+**Main rule: the model has no rights.** It gets text and returns text. The appointment helper may *choose* a tool from a short list,
+but the API checks and runs it, and every change needs the approval of a person. See [Agent](agent.md).
 
 | Threat | Protection | Test |
 |---|---|---|
@@ -15,6 +16,10 @@
 | Code or links in an answer | Shown as plain text only | `screens.test.tsx` |
 | Old or withdrawn rules | Version, status and expiry are part of the filter | `ai.test.ts` |
 | Too much use or cost | 30 questions in 10 minutes for each person, daily token limit, 2 requests at once | `ai.test.ts`, `test_ai.py` |
+| Agent does something nobody wanted | Write tools only propose; approval by the same person; rule in the database | `agent.test.ts`, `agent-eval` |
+| Agent invents an id or a tool | Short names from results only, fixed list of tools, strict arguments | `agent.test.ts` |
+| Agent never stops | 8 steps for each message, 24 in total | `agent.test.ts` |
+| Another program acts with a login | MCP can only propose; the page shows a warning | `agent.test.ts`, `agent-demo` |
 | Stolen keys | Only in `.env`; the AI service has no database login and no internet | `compose.yaml` |
 
 ## If something goes wrong

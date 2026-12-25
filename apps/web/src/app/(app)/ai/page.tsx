@@ -8,9 +8,10 @@ import { useMe } from '@/lib/session';
 import type { One } from '@/lib/types';
 
 interface Data {
-  settings: { enabled: boolean; answerPrompt: string | null; summaryPrompt: string | null; dailyTokens: number; usedToday: number };
+  settings: { enabled: boolean; answerPrompt: string | null; summaryPrompt: string | null; agentPrompt: string | null; agentEnabled: boolean; dailyTokens: number; usedToday: number };
   service: { ready: boolean; provider: string; chatModel: string; embedModel: string; prompts: { task: string; version: string; approved: boolean }[] } | null;
   stats: { total: number; answered: number; notFound: number; refused: number; sourcesOnly: number; failed: number; cancelled: number; medianMs: number | null; p90Ms: number | null; helpful: number; notHelpful: number };
+  helper: { total: number; approved: number; undone: number; dropped: number; notPossible: number; fromMcp: number };
   comments: { id: string; comment: string | null; createdAt: string; kind: string; prompt: string | null; requestId: string | null }[]; documentsWaiting: number;
 }
 const seconds = (ms: number | null) => (ms === null ? 'No data' : `${(ms / 1000).toFixed(1)} seconds`);
@@ -35,9 +36,12 @@ function Panel({ d }: { d: Data }) {
     <section><h2 className="mb-2">The assistant is {d.settings.enabled ? 'on' : 'off'}</h2>
       <p className="mb-3">{d.settings.enabled ? 'Everybody can ask questions.' : 'Nobody can use it. All other pages work as usual.'}</p>
       {d.settings.enabled ? <ConfirmButton question="Switch the assistant off for everybody?" confirm="Yes, switch off" busy={save.isPending} onConfirm={() => save.mutate({ enabled: false })}>Switch off</ConfirmButton> : <Button kind="main" busy={save.isPending} onClick={() => save.mutate({ enabled: true })}>Switch on</Button>}</section>
+    <section><h2 className="mb-2">The appointment helper is {d.settings.enabled && d.settings.agentEnabled ? 'on' : 'off'}</h2>
+      <p className="mb-3">It prepares changes of appointments, and a person approves each one. Switching it off also stops approvals and programs that connect with MCP.</p>
+      {d.settings.agentEnabled ? <ConfirmButton question="Switch the helper off for everybody?" confirm="Yes, switch the helper off" busy={save.isPending} onConfirm={() => save.mutate({ agentEnabled: false })}>Switch helper off</ConfirmButton> : <Button busy={save.isPending} onClick={() => save.mutate({ agentEnabled: true })}>Switch helper on</Button>}</section>
     <section><h2 className="mb-2">Model</h2>{d.service ? <p>{d.service.provider === 'mock' ? <><strong>Test mode.</strong> Answers are copied sentences, not written by a real model.</> : <><strong>{d.service.chatModel}</strong>, search with {d.service.embedModel}</>}</p> : <p>Not known while the service does not answer.</p>}</section>
     <section><h2 className="mb-3">Instructions for the model</h2>
-      <div className="grid max-w-xl gap-4 sm:grid-cols-2">{([['answer', 'answerPrompt', 'Answers'], ['summary', 'summaryPrompt', 'Patient overview']] as const).map(([task, key, label]) => (
+      <div className="grid max-w-3xl gap-4 sm:grid-cols-3">{([['answer', 'answerPrompt', 'Answers'], ['summary', 'summaryPrompt', 'Patient overview'], ['agent', 'agentPrompt', 'Appointment helper']] as const).map(([task, key, label]) => (
         <Select key={task} label={label} disabled={!d.service || save.isPending} value={d.settings[key] ?? ''} onChange={(e) => save.mutate({ [key]: e.target.value || null })}>
           <option value="">Approved version{d.service && ` (${d.service.prompts.find((x) => x.task === task && x.approved)?.version})`}</option>
           {d.service?.prompts.filter((x) => x.task === task).map((x) => <option key={x.version} value={x.version}>Always {x.version}</option>)}</Select>))}</div></section>
@@ -47,6 +51,9 @@ function Panel({ d }: { d: Data }) {
       {s.total === 0 ? <Empty>Nobody has used the assistant yet.</Empty> : <table className="table max-w-xl"><caption className="sr-only">Use of the assistant in the last 7 days</caption><tbody>
         {([['Requests', s.total], ['Answered with a source', s.answered], ['No answer in the documents', s.notFound], ['Refused for safety', s.refused], ['Passages only', s.sourcesOnly], ['Failed', s.failed], ['Stopped by the person', s.cancelled], ['Middle answer time', seconds(s.medianMs)], ['9 of 10 answers within', seconds(s.p90Ms)], ['Marked as right', s.helpful], ['Marked as wrong', s.notHelpful]] as const)
           .map(([k, x]) => <tr key={k}><th scope="row" className="!border-b !border-rule font-normal">{k}</th><td className="font-semibold">{x}</td></tr>)}</tbody></table>}</section>
+    <section><h2 className="mb-3">Helper, last 7 days</h2><table className="table max-w-xl"><caption className="sr-only">Use of the appointment helper in the last 7 days</caption><tbody>
+      {([['Helper requests', d.helper.total], ['Approved by a person', d.helper.approved], ['Undone afterwards', d.helper.undone], ['Not approved', d.helper.dropped], ['Not possible or refused', d.helper.notPossible], ['From other programs (MCP)', d.helper.fromMcp]] as const)
+        .map(([k, x]) => <tr key={k}><th scope="row" className="!border-b !border-rule font-normal">{k}</th><td className="font-semibold">{x}</td></tr>)}</tbody></table></section>
     <section><h2 className="mb-3">Marked as wrong</h2>{d.comments.length === 0 ? <Empty>No complaints.</Empty> : <ul className="border-t border-rule">{d.comments.map((c) => <li key={c.id} className="border-b border-rule py-3"><p>{c.comment ?? 'No comment'}</p><p className="text-sm text-quiet">{c.kind === 'answer' ? 'Answer' : 'Patient overview'}, {dayAndTime(c.createdAt, timeZone)}, {c.prompt ?? 'no model used'}, reference {c.requestId}</p></li>)}</ul>}</section>
   </div>;
 }

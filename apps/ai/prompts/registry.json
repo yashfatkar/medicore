@@ -5,5 +5,8 @@
   ],
   "summary": [
     {"version": "v1", "owner": "medicore-team", "date": "2026-12-25", "status": "approved", "why": "First version. Every sentence must name the facts that it uses."}
+  ],
+  "agent": [
+    {"version": "v1", "owner": "medicore-team", "date": "2026-12-25", "status": "approved", "why": "First version. One tool in each step, names only from results, fixed reasons to stop."}
   ]
 }
