@@ -8,6 +8,7 @@ import { createApi } from '../src/api.js';
 import { createApp } from '../src/app.js';
 import { seedId } from '../src/db/seed.js';
 import { memoryLimiter } from '../src/rate-limit.js';
+import { expireOffers, freeSlots } from '../src/scheduling.js';
 import { appUrl, DEMO_PASSWORD, ownerUrl, rebuildDatabase } from './setup.js';
 
 const jwtSecret = 'test-secret-test-secret-test-secret';
@@ -29,11 +30,14 @@ async function as(who: string, method: Method, path: string, body?: object, key?
   return body ? req.send(body) : req;
 }
 let day = 1;
-/** A free half hour, on a new day each time. */
-function slot() {
-  const start = new Date(Date.now() + ++day * 86_400_000);
-  return { startsAt: start.toISOString(), endsAt: new Date(start.getTime() + 1_800_000).toISOString() };
+/** 10:00 to 10:30 in Bangalore on a new weekday each time. */
+function slot(from = '10:00', to = '10:30') {
+  let date: Date;
+  do { date = new Date(Date.now() + ++day * 86_400_000); } while ([0, 6].includes(date.getUTCDay()));
+  const d = date.toISOString().slice(0, 10);
+  return { startsAt: `${d}T${from}:00+05:30`, endsAt: `${d}T${to}:00+05:30` };
 }
+const dateOf = (s: { startsAt: string }) => s.startsAt.slice(0, 10);
 async function book(patientId = P1, providerId = ASHA, times = slot()) {
   const res = await as('reception.rohan', 'post', '/appointments', { patientId, providerId, ...times }, randomUUID());
   expect(res.status, res.text).toBe(201);
@@ -54,7 +58,7 @@ beforeAll(async () => {
   pool = new pg.Pool({ connectionString: appUrl, max: 20 });
   owner = new pg.Pool({ connectionString: ownerUrl });
   const logger = pino({ level: 'silent' });
-  app = createApp({ logger, checks: {}, api: createApi({ pool, logger, limiter: memoryLimiter(), jwtSecret, cookieSecure: true }) });
+  app = createApp({ logger, checks: {}, api: createApi({ pool, logger, limiter: memoryLimiter(), jwtSecret, cookieSecure: true, allowEarlyCheckIn: true }) });
 });
 afterAll(async () => { await pool?.end(); await owner?.end(); });
 
@@ -223,8 +227,9 @@ describe('registration and staff', () => {
     const h = (starts: string, ends: string) => ({ weekday: 1, starts, ends });
     expect((await as('reception.rohan', 'put', path, { hours: [] })).status).toBe(403);
     expect((await as('admin.leela', 'put', path, { hours: [h('09:00', '12:00'), h('11:00', '15:00')] })).status).toBe(400);
-    const res = await as('admin.leela', 'put', path, { hours: [h('09:00', '12:00'), h('13:00', '17:00')] });
-    expect(res.body.data).toHaveLength(2);
+    const week = [1, 2, 3, 4, 5].flatMap((weekday) => [h('09:00', '12:00'), h('13:00', '17:00')].map((x) => ({ ...x, weekday })));
+    const res = await as('admin.leela', 'put', path, { hours: week });
+    expect(res.body.data).toHaveLength(10);
     expect((await as('admin.leela', 'put', `/providers/${pun('dr.asha')}/schedule`, { hours: [] })).status).toBe(404);
   });
 });
@@ -267,7 +272,178 @@ describe('appointments', () => {
   });
 });
 
+describe('availability and leave', () => {
+  const free = async (date: string) => (await as('patient1', 'get', `/providers/${VIKRAM}/availability?from=${date}&days=1`)).body.data;
+  const send = (body: object) => as('reception.rohan', 'post', '/appointments', { patientId: P1, providerId: VIKRAM, ...body }, randomUUID());
+
+  it('shows free slots and removes a booked one', async () => {
+    const s = slot();
+    const before = await free(dateOf(s));
+    expect(before.timeZone).toBe('Asia/Kolkata');
+    expect(before.slots).toHaveLength(16); // 09:00 to 17:00
+    expect(before.slots[0].localStart).toBe(`${dateOf(s)} 09:00`);
+    await book(P1, VIKRAM, s);
+    const after = await free(dateOf(s));
+    expect(after.slots).toHaveLength(15);
+    expect(after.slots.map((x: { localStart: string }) => x.localStart)).not.toContain(`${dateOf(s)} 10:00`);
+  });
+
+  it('refuses booking outside working hours', async () => {
+    for (const s of [slot('08:30', '09:00'), slot('16:45', '17:15')]) {
+      expect((await send(s)).body.error.code).toBe('OUTSIDE_WORKING_HOURS');
+    }
+    const sunday = new Date(Date.now() + (14 - new Date().getUTCDay()) * 86_400_000).toISOString().slice(0, 10);
+    expect((await free(sunday)).slots).toEqual([]);
+    expect((await send({ startsAt: `${sunday}T10:00:00+05:30`, endsAt: `${sunday}T10:30:00+05:30` })).status).toBe(422);
+  });
+
+  it('blocks leave over existing bookings, then blocks bookings during leave', async () => {
+    const s = slot();
+    const leave = { startsAt: `${dateOf(s)}T00:00:00+05:30`, endsAt: `${dateOf(s)}T23:59:00+05:30`, reason: 'Private' };
+    const add = (who = 'admin.leela') => as(who, 'post', `/providers/${VIKRAM}/time-off`, leave);
+    const id = await book(P1, VIKRAM, s);
+    const refused = await add();
+    expect([refused.status, refused.body.error.details[0].id]).toEqual([409, id]);
+    await as('reception.rohan', 'post', `/appointments/${id}/status`, { status: 'cancelled' });
+    expect((await add('dr.vikram')).status).toBe(403);
+    const off = await add();
+    expect(off.status).toBe(201);
+    expect((await free(dateOf(s))).slots).toEqual([]);
+    expect((await send(s)).body.error.code).toBe('DOCTOR_ON_LEAVE');
+    expect((await as('reception.rohan', 'get', `/providers/${VIKRAM}/time-off`)).text).not.toContain('Private');
+    expect((await as('admin.leela', 'delete', `/time-off/${off.body.data.id}`)).status).toBe(204);
+    expect((await send(s)).status).toBe(201);
+  });
+
+  it('never lets a booking and leave for the same time both succeed', async () => {
+    for (let i = 0; i < 5; i++) {
+      const s = slot();
+      const [b, l] = await Promise.all([send(s), as('admin.leela', 'post', `/providers/${VIKRAM}/time-off`, s)]);
+      expect([b!.status, l!.status].filter((x) => x === 201), `${b!.status} ${l!.status}`).toHaveLength(1);
+    }
+  });
+
+  it('follows local time when clocks change', async () => {
+    const [h, u, doc] = [randomUUID(), randomUUID(), randomUUID()];
+    await owner.query(`INSERT INTO hospitals (id, code, name, time_zone) VALUES ($1, 'NYC', 'Demo New York', 'America/New_York')`, [h]);
+    await owner.query(`INSERT INTO users (id, hospital_id, email) VALUES ($1, $2, 'doc@nyc.example.test')`, [u, h]);
+    await owner.query(`INSERT INTO user_roles (user_id, role) VALUES ($1, 'doctor')`, [u]);
+    await owner.query(`INSERT INTO staff (id, hospital_id, user_id, full_name) VALUES ($1, $2, $3, 'Demo')`, [doc, h, u]);
+    await owner.query(`INSERT INTO provider_schedules (hospital_id, provider_id, weekday, starts_local, ends_local)
+      VALUES ($1, $2, 0, '01:00', '04:00')`, [h, doc]);
+    // On 14 March 2027, 02:00 to 03:00 does not exist in New York.
+    const { slots } = await freeSlots(pool, h, doc, '2027-03-14', 1);
+    expect(slots.map((s) => s.localStart.slice(11))).toEqual(['01:00', '01:30', '03:00', '03:30']);
+    expect(slots.map((s) => s.startsAt.toISOString().slice(11, 16))).toEqual(['06:00', '06:30', '07:00', '07:30']);
+  });
+
+  it('moves an appointment, but not onto a taken slot or for another patient', async () => {
+    const [a, b, c] = [slot(), slot(), slot()];
+    const id = await book(P1, VIKRAM, a);
+    await book(P2, VIKRAM, b);
+    const move = (who: string, s: object) => as(who, 'post', `/appointments/${id}/reschedule`, s);
+    expect((await move('patient1', b)).body.error.code).toBe('SLOT_TAKEN');
+    expect((await move('patient2', c)).status).toBe(404);
+    const moved = await move('patient1', c);
+    expect(new Date(moved.body.data.startsAt)).toEqual(new Date(c.startsAt));
+    expect((await send({ patientId: P2, ...a })).status).toBe(201); // the old time is free
+  });
+
+  it('opens check-in only on the day, and no-show only after the start', async () => {
+    const logger = pino({ level: 'silent' });
+    const strict = createApp({ logger, checks: {}, api: createApi({ pool, logger, limiter: memoryLimiter(), jwtSecret, cookieSecure: true }) });
+    const id = await book();
+    await as('reception.rohan', 'get', '/auth/me');
+    for (const status of ['checked_in', 'no_show']) {
+      const res = await request(strict).post(`/api/v1/appointments/${id}/status`).send({ status })
+        .set('authorization', `Bearer ${tokens['reception.rohan@blr.example.test']}`);
+      expect(res.body.error.code).toBe('TOO_EARLY');
+    }
+  });
+});
+
+describe('waiting list', () => {
+  const join = async (patientId: string, date: string, providerId = ASHA) => {
+    const res = await as('reception.rohan', 'post', '/waitlist', { patientId, providerId, fromDate: date, toDate: date });
+    expect(res.status, res.text).toBe(201);
+    return res.body.data.id as string;
+  };
+  const entry = async (id: string) => (await as('reception.rohan', 'get', '/waitlist?pageSize=100')).body.data.find((w: { id: string }) => w.id === id);
+  const cancel = (id: string) => as('reception.rohan', 'post', `/appointments/${id}/status`, { status: 'cancelled' });
+
+  it('offers a cancelled slot to the first person and holds it for them', async () => {
+    const s = slot();
+    const id = await book(P1, ASHA, s);
+    const [first, second] = [await join(P2, dateOf(s)), await join(P3, dateOf(s))];
+    await cancel(id);
+    const offer = await entry(first);
+    expect(offer).toMatchObject({ status: 'offered', startsAt: new Date(s.startsAt).toISOString() });
+    expect((await entry(second)).status).toBe('waiting');
+    const steal = await as('reception.rohan', 'post', '/appointments', { patientId: P1, providerId: ASHA, ...s }, randomUUID());
+    expect(steal.body.error.code).toBe('SLOT_TAKEN');
+    expect((await as('patient1', 'post', `/waitlist/${first}/accept`)).status).toBe(404);
+    expect((await as('patient2', 'post', `/waitlist/${first}/accept`)).body.data.status).toBe('booked');
+    expect((await as('patient2', 'post', `/waitlist/${first}/accept`)).body.error.code).toBe('NO_OFFER');
+    expect((await as('patient2', 'get', `/appointments/${offer.appointmentId}`)).body.data.status).toBe('booked');
+    expect((await as('reception.rohan', 'delete', `/waitlist/${second}`)).status).toBe(204);
+  });
+
+  it('passes a declined slot on, and does not offer it twice to the same person', async () => {
+    const s = slot();
+    const id = await book(P1, ASHA, s);
+    const [first, second] = [await join(P2, dateOf(s)), await join(P3, dateOf(s))];
+    await cancel(id);
+    await as('patient2', 'post', `/waitlist/${first}/decline`);
+    expect([(await entry(first)).status, (await entry(second)).status]).toEqual(['waiting', 'offered']);
+    await as('patient3', 'post', `/waitlist/${second}/decline`);
+    expect([(await entry(first)).status, (await entry(second)).status]).toEqual(['waiting', 'waiting']);
+    expect((await as('reception.rohan', 'post', '/appointments', { patientId: P1, providerId: ASHA, ...s }, randomUUID())).status).toBe(201);
+    for (const w of [first, second]) await as('reception.rohan', 'delete', `/waitlist/${w}`);
+  });
+
+  it('expires an unanswered offer once, even with several workers', async () => {
+    const s = slot();
+    const id = await book(P1, ASHA, s);
+    const [first, second] = [await join(P2, dateOf(s)), await join(P3, dateOf(s))];
+    await cancel(id);
+    await owner.query(`UPDATE waitlist_entries SET offer_expires_at = now() - interval '1 minute' WHERE id = $1`, [first]);
+    expect((await as('patient2', 'post', `/waitlist/${first}/accept`)).body.error.code).toBe('OFFER_EXPIRED');
+    const done = await Promise.all([1, 2, 3].map(() => expireOffers(pool)));
+    expect(done.reduce((a, b) => a + b)).toBe(1);
+    expect([(await entry(first)).status, (await entry(second)).status]).toEqual(['waiting', 'offered']);
+    expect(await lastAudit('waitlist.expire')).toMatchObject({ entity_id: first, actor_user_id: null });
+    for (const w of [first, second]) await as('reception.rohan', 'delete', `/waitlist/${w}`);
+    expect((await owner.query(`SELECT count(*)::int n FROM appointments WHERE status = 'held'`)).rows[0].n).toBe(0);
+  });
+
+  it('respects the dates, joins once per doctor, and hides held slots from the doctor', async () => {
+    const [s, other] = [slot(), slot()];
+    const id = await book(P1, VIKRAM, s);
+    const w = await join(P3, dateOf(other), VIKRAM);
+    const twice = await as('patient3', 'post', '/waitlist', { patientId: P3, providerId: VIKRAM, fromDate: dateOf(s), toDate: dateOf(s) });
+    expect(twice.status).toBe(409);
+    await cancel(id);
+    expect((await entry(w)).status).toBe('waiting');
+    await cancel(await book(P1, VIKRAM, other));
+    expect((await entry(w)).status).toBe('offered');
+    expect((await as('dr.vikram', 'get', '/appointments?status=held')).body.data).toEqual([]);
+    expect((await as('dr.vikram', 'get', `/patients/${P3}`)).status).toBe(404); // an offer gives no access
+  });
+});
+
 describe('visit, prescription and lab', () => {
+  it('cancels a visit opened by mistake, but not one with records', async () => {
+    const empty = await startVisit();
+    expect((await as('dr.asha', 'post', `/encounters/${empty.id}/cancel`)).body.data.status).toBe('cancelled');
+    const used = await startVisit();
+    const order = await as('dr.asha', 'post', `/encounters/${used.id}/lab-orders`, { testCode: 'X', testName: 'X' });
+    expect((await as('dr.asha', 'post', `/encounters/${used.id}/cancel`)).body.error.code).toBe('ENCOUNTER_HAS_RECORDS');
+    expect((await as('lab.sara', 'post', `/lab-orders/${order.body.data.id}/cancel`)).status).toBe(403);
+    expect((await as('dr.asha', 'post', `/lab-orders/${order.body.data.id}/cancel`)).body.data.status).toBe('cancelled');
+    expect((await as('lab.sara', 'post', `/lab-orders/${order.body.data.id}/collect`)).status).toBe(409);
+    expect((await as('dr.asha', 'post', `/encounters/${used.id}/cancel`)).status).toBe(200);
+  });
+
   it('runs a complete visit', async () => {
     const { id, appointmentId } = await startVisit();
     expect((await as('dr.asha', 'patch', `/encounters/${id}`, { notes: 'Demo' })).status).toBe(200);

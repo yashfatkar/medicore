@@ -9,7 +9,10 @@
 - **Storage:** named volumes keep data across restarts.
 - **Secrets:** read from `.env`, which Git ignores. Compose stops if they are missing.
 
-Still to do: web and worker containers, staging and production settings, resource limits,
+- **Worker:** the same image as the API with another command. It has no network port;
+  its health check looks at the time of the last successful sweep.
+
+Still to do: the web container, staging and production settings, resource limits,
 and AI service configuration.
 
 ## Show it to an evaluator

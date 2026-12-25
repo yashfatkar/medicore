@@ -19,6 +19,10 @@ export const conflict = (code: string, message: string) => new AppError(409, cod
 /** Turns a database rule violation into a safe, useful answer. */
 export function fromDatabase(err: unknown): unknown {
   const e = err as { code?: string; constraint?: string } | null;
+  if (e?.constraint === 'appointments_no_patient_overlap') {
+    return conflict('PATIENT_BUSY', 'The patient already has an appointment at this time');
+  }
+  if (e?.constraint === 'allowed_transitions') return conflict('INVALID_TRANSITION', 'This status change is not allowed');
   switch (e?.code) {
     case '23P01': return conflict('SLOT_TAKEN', 'The doctor already has an appointment at this time');
     case '23505': return conflict('ALREADY_EXISTS', 'A record with these details already exists');

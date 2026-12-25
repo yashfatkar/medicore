@@ -7,19 +7,22 @@ flowchart LR
   A --> P[(PostgreSQL)]
   A --> R[(Redis)]
   A --> F[FastAPI analytics]
-  R --> K[Worker - later part]
-  K --> P
+  K[Worker] --> P
 ```
 
 | Service | Owns |
 |---|---|
 | Express API | All business data and every access decision |
+| Worker | Nothing. It moves expired waiting-list offers to the next patient |
 | FastAPI analytics | Nothing. It calculates reports from data given to it |
 | PostgreSQL | System of record |
 | Redis | Temporary cache and job queues. Losing it must not lose business data |
 
 ## Decisions
 
+- **The worker reads due work from PostgreSQL, not from a Redis queue.** An offer and its
+  expiry time are saved together, so a restart or a lost queue cannot forget one.
+  Locked rows are skipped, so several workers can run safely.
 - **Plain SQL migrations with `pg`, no ORM.** The key rules here (exclusion
   constraints, composite foreign keys, grants) are PostgreSQL features that an ORM
   would hide or not support. The cost is writing more SQL by hand.

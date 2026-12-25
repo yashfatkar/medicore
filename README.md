@@ -8,8 +8,9 @@ Hospital, appointment and patient care platform. **Synthetic data only.**
 |---|---|---|
 | 1. Repo, Docker, database | 03, 09, 10 | Core work done (see limits below) |
 | 2. Login, roles, consent, main APIs | 02, 04 | Core work done (see limits below) |
-| 3. Booking and care workflow | 07 | Next |
-| 4-9 | the rest | Not started |
+| 3. Booking and care workflow | 07 | Core work done (see limits below) |
+| 4. Screens for each role | 01 | Next |
+| 5-9 | the rest | Not started |
 
 ## Run it
 
@@ -47,18 +48,21 @@ Demo accounts are for local use. Never seed a public deployment.
 
 ## Known limits
 
-- Booking does not check working hours or time off yet, and there is no waiting list (Part 3).
+- Waiting-list offers appear in the app only. Email and SMS come in Part 6.
+- Changing working hours does not move appointments that are already booked.
+- A shift cannot pass midnight; enter it as two days.
 - A new patient cannot create a portal login yet; only seeded patients have one.
 - There is no password change or reset yet.
 - There is no emergency ("break-glass") access. If consent is withdrawn during a visit,
   the doctor cannot continue that visit until consent is given again.
-- The web interface and background worker containers do not exist yet.
+- The web interface container does not exist yet.
 - The AI extensions come in Part 7.
 
 ## Documents
 
 - [Architecture](docs/architecture.md)
 - [API (Assessment 02)](docs/api.md)
+- [Workflow and waiting list (Assessment 07)](docs/workflow.md)
 - [Security (Assessment 04)](docs/security.md)
 - [Database (Assessment 03)](docs/database.md)
 - [Docker (Assessment 09)](docs/docker.md)

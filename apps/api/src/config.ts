@@ -9,6 +9,8 @@ const schema = z.object({
   JWT_SECRET: z.string().min(32),
   // Secure cookies need HTTPS. Turn off only on your own computer.
   COOKIE_SECURE: z.stringbool().default(true),
+  // For demos only: check in patients before the day of the appointment.
+  ALLOW_EARLY_CHECK_IN: z.stringbool().default(false),
 });
 
 export type Config = z.infer<typeof schema>;

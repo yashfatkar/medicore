@@ -51,7 +51,7 @@ describe('appointments', () => {
     await expect(book('2027-01-04T10:15+05:30', '2027-01-04T10:45+05:30', { patient: blr('patient2') }))
       .rejects.toMatchObject({ code: '23P01', constraint: 'appointments_no_provider_overlap' });
     await book('2027-01-04T10:30+05:30', '2027-01-04T11:00+05:30');
-    await book('2027-01-04T10:15+05:30', '2027-01-04T10:45+05:30', { provider: blr('dr.vikram') });
+    await book('2027-01-04T10:15+05:30', '2027-01-04T10:45+05:30', { provider: blr('dr.vikram'), patient: blr('patient2') });
   });
 
   it('lets exactly one of 20 simultaneous bookings win', async () => {
@@ -62,12 +62,27 @@ describe('appointments', () => {
     for (const t of tries) if (t.status === 'rejected') expect(['23P01', '40P01']).toContain(t.reason.code);
   });
 
-  it('frees the slot after cancellation, and blocks un-cancelling into a taken slot', async () => {
+  it('frees the slot after cancellation, and never brings a cancelled appointment back', async () => {
     const first = (await book('2027-01-06T10:00+05:30', '2027-01-06T10:30+05:30')).rows[0].id;
     await app.query(`UPDATE appointments SET status = 'cancelled' WHERE id = $1`, [first]);
     await book('2027-01-06T10:00+05:30', '2027-01-06T10:30+05:30', { patient: blr('patient2') });
     await expect(app.query(`UPDATE appointments SET status = 'booked' WHERE id = $1`, [first]))
-      .rejects.toMatchObject({ code: '23P01' });
+      .rejects.toMatchObject({ code: '23514', constraint: 'allowed_transitions' });
+  });
+
+  it('does not let one patient be with two doctors at once', async () => {
+    await book('2027-01-11T10:00+05:30', '2027-01-11T10:30+05:30');
+    await expect(book('2027-01-11T10:15+05:30', '2027-01-11T10:45+05:30', { provider: blr('dr.vikram') }))
+      .rejects.toMatchObject({ code: '23P01', constraint: 'appointments_no_patient_overlap' });
+  });
+
+  it('refuses skipped steps in every workflow, even from the owner', async () => {
+    const id = (await book('2027-01-12T10:00+05:30', '2027-01-12T10:30+05:30')).rows[0].id;
+    for (const [table, row, to] of [['appointments', id, 'completed'], ['encounters', blr('encounter'), 'open'],
+      ['prescriptions', blr('rx'), 'draft'], ['lab_orders', blr('lab'), 'ordered']]) {
+      await expect(owner.query(`UPDATE ${table} SET status = $2 WHERE id = $1`, [row, to]), table)
+        .rejects.toMatchObject({ constraint: 'allowed_transitions' });
+    }
   });
 
   it('rejects an appointment that ends before it starts', async () => {

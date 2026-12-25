@@ -35,7 +35,7 @@ export const activeConsent = (patientSql: string, scope = 'treatment') => `EXIST
 /** SQL: is the patient under this doctor ($staff) or this nurse's department ($dept)? */
 export const inCare = (patientSql: string, staff: string, dept: string, isNurse: string) => `(
   EXISTS (SELECT 1 FROM appointments a JOIN staff s ON s.id = a.provider_id
-    WHERE a.patient_id = ${patientSql} AND a.status NOT IN ('cancelled', 'no_show')
+    WHERE a.patient_id = ${patientSql} AND a.status NOT IN ('held', 'cancelled', 'no_show')
       AND (a.provider_id = ${staff}::uuid OR (${isNurse}::boolean AND s.department_id = ${dept}::uuid)))
   OR EXISTS (SELECT 1 FROM encounters e JOIN staff s ON s.id = e.provider_id
     WHERE e.patient_id = ${patientSql}

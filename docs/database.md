@@ -16,6 +16,9 @@ erDiagram
   STAFF ||--o{ APPOINTMENTS : attends
   PATIENTS ||--o{ APPOINTMENTS : books
   APPOINTMENTS |o--o| ENCOUNTERS : becomes
+  PATIENTS ||--o{ WAITLIST_ENTRIES : joins
+  STAFF ||--o{ WAITLIST_ENTRIES : "is waited for"
+  WAITLIST_ENTRIES |o--o{ APPOINTMENTS : "is offered"
   PATIENTS ||--o{ ENCOUNTERS : has
   ENCOUNTERS ||--o{ DIAGNOSES : records
   ENCOUNTERS ||--o{ PRESCRIPTIONS : produces
@@ -34,6 +37,8 @@ erDiagram
 | Rule | How |
 |---|---|
 | A doctor cannot have overlapping appointments | Exclusion constraint on doctor + time range |
+| A patient cannot be with two doctors at once | Exclusion constraint on patient + time range |
+| Status steps cannot be skipped or reversed | `allowed_transitions` table and a trigger |
 | Rows of two hospitals cannot be linked | Foreign keys include `hospital_id` |
 | A lab result cannot belong to the wrong patient | Foreign key includes `patient_id` |
 | A lab correction never overwrites the original | New row with `corrects_id`; the API login has no UPDATE |
@@ -55,7 +60,6 @@ contention, a deadlock (`40P01`). The API retries a deadlock and reports an over
 - `consents_one_active_idx` cannot consider the clock, so an expired consent must be
   revoked before a new one is granted. The API does both in one transaction.
 - The audit trigger does not stop a database superuser who disables it.
-- Status steps (such as `booked` to `completed`) are checked by the API, not by the database.
 
 ## Migrations
 

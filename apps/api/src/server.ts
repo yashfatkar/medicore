@@ -19,7 +19,8 @@ redis.connect().catch((err) => logger.warn({ err }, 'redis not connected'));
 
 const app = createApp({
   logger,
-  api: createApi({ pool, logger, limiter: redisLimiter(redis), jwtSecret: config.JWT_SECRET, cookieSecure: config.COOKIE_SECURE }),
+  api: createApi({ pool, logger, limiter: redisLimiter(redis), jwtSecret: config.JWT_SECRET, cookieSecure: config.COOKIE_SECURE,
+    allowEarlyCheckIn: config.ALLOW_EARLY_CHECK_IN }),
   checks: { database: () => pool.query('SELECT 1'), redis: () => redis.ping() },
 });
 const server = app.listen(config.PORT, (err?: Error) => {

@@ -36,10 +36,17 @@ Base address: `http://localhost:4000/api/v1`. The full OpenAPI file comes in Par
 | POST `/appointments` **K** | receptionist, the patient |
 | GET `/appointments`, `/appointments/:id` | receptionist, the patient, treating doctor/nurse |
 | POST `/appointments/:id/status` | receptionist; nurse (check in); patient (cancel) |
-| POST `/encounters`, PATCH `/encounters/:id`, POST `/encounters/:id/complete` | the doctor of the visit |
+| POST `/appointments/:id/reschedule` | receptionist, the patient |
+| GET `/providers/:id/availability?from=2027-01-04&days=7` | logged in |
+| GET `/providers/:id/time-off` | administrator, receptionist (without the reason) |
+| POST `/providers/:id/time-off`, DELETE `/time-off/:id` | administrator |
+| GET/POST `/waitlist`, DELETE `/waitlist/:id` | the patient, receptionist |
+| POST `/waitlist/:id/accept`, `/waitlist/:id/decline` | the patient, receptionist |
+| POST `/encounters`, PATCH `/encounters/:id`, POST `/encounters/:id/complete`, `/encounters/:id/cancel` | the doctor of the visit |
 | POST `/encounters/:id/diagnoses`, `/prescriptions`, `/lab-orders` | the doctor of the visit |
 | GET `/encounters/:id`, `/patients/:id/encounters`, `/patients/:id/prescriptions` | the patient, treating doctor/nurse |
-| POST `/prescriptions/:id/cancel` | the prescribing doctor |
+| POST `/prescriptions/:id/cancel`, `/prescriptions/:id/complete` | the prescribing doctor |
+| POST `/lab-orders/:id/cancel` | the ordering doctor |
 | GET `/lab-orders`, POST `/lab-orders/:id/collect`, `/lab-orders/:id/results` | lab technician |
 | GET `/patients/:id/lab-orders` | the patient, treating doctor/nurse, lab technician |
 | POST `/invoices` **K**, `/invoices/:id/issue`, `/invoices/:id/payments` **K** | billing officer |
