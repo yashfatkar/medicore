@@ -10,6 +10,7 @@ Base address: `http://localhost:4000/api/v1`. The full OpenAPI file comes in Par
 - Error: `{ "error": { "code", "message", "details", "requestId" } }`.
 - Endpoints marked **K** need an `Idempotency-Key` header. Repeating the same request
   with the same key returns the first answer and does nothing twice.
+- A lab result needs `labelMrn`, the patient number typed from the sample.
 - Money is in paise. Dates with a time need an offset, such as `2027-01-04T10:00:00+05:30`.
 
 | Status | Meaning |
