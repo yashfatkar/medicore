@@ -8,8 +8,8 @@ import { Button, ConfirmButton, Load, Problem, useNotice } from './ui';
 
 const SCOPES: { scope: ConsentScope; title: string; given: string; without: string }[] = [
   { scope: 'treatment', title: 'Treatment', given: 'Doctors, nurses and the lab giving care can open visits, prescriptions and lab work.', without: 'Doctors, nurses and the lab cannot open visits, prescriptions or lab work, even during a visit.' },
-  { scope: 'data_sharing', title: 'Sharing with other hospitals', given: 'Records may be sent to another hospital when it is needed.', without: 'Records are not sent to other hospitals.' },
-  { scope: 'notifications', title: 'Messages', given: 'MediCore may send appointment messages.', without: 'MediCore sends no messages.' },
+  { scope: 'data_sharing', title: 'Sharing with other hospitals', given: 'The doctor may send records to another hospital and ask it for results.', without: 'Records are not sent to other hospitals, and doctors cannot ask them for results.' },
+  { scope: 'notifications', title: 'Messages', given: 'MediCore sends emails and SMS about appointments.', without: 'MediCore sends no messages.' },
   { scope: 'ai_assistance', title: 'AI assistance', given: 'AI tools may use the records to help staff.', without: 'AI tools cannot use the records.' },
 ];
 

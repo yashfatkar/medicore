@@ -12,6 +12,10 @@ const schema = z.object({
   // The report service. Without both settings, reports are off and the rest works.
   ANALYTICS_URL: z.preprocess((v) => v || undefined, z.url().optional()),
   ANALYTICS_KEY: z.preprocess((v) => v || undefined, z.string().min(32).optional()),
+  // The other hospital and the message provider. Without them, sharing and messages are off.
+  PARTNER_URL: z.preprocess((v) => v || undefined, z.url().optional()),
+  PARTNER_KEY: z.preprocess((v) => v || undefined, z.string().min(32).optional()),
+  WEBHOOK_SECRET: z.preprocess((v) => v || undefined, z.string().min(32).optional()),
   // For demos only: check in patients before the day of the appointment.
   ALLOW_EARLY_CHECK_IN: z.stringbool().default(false),
 });

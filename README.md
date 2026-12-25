@@ -11,14 +11,15 @@ Hospital, appointment and patient care platform. **Synthetic data only.**
 | 3. Booking and care workflow | 07 | Core work done (see limits below) |
 | 4. Screens for each role | 01 | Core work done (see limits below) |
 | 5. Python processing and analytics | 05, 06 | Core work done (see limits below) |
-| 6. FHIR exchange and notifications | 08 | Next |
-| 7-9 | the rest | Not started |
+| 6. FHIR exchange and notifications | 08 | Core work done (see limits below) |
+| 7. AI assistant and extensions | all | Next |
+| 8-9 | the rest | Not started |
 
 ## Run it
 
 You need Docker Desktop and Git.
 
-1. Copy the settings file, then change the passwords, `JWT_SECRET` and `ANALYTICS_KEY` in `.env`:
+1. Copy the settings file, then change the passwords and fill in the empty keys in `.env`:
    - Windows PowerShell: `Copy-Item .env.example .env`
    - Mac/Linux: `cp .env.example .env`
 2. Start everything: `docker compose up -d --build --wait`
@@ -31,6 +32,7 @@ You need Docker Desktop and Git.
 | Walk through a full patient visit | `docker compose run --rm demo` |
 | API and database tests | `docker compose run --rm --build api-test` |
 | Add 60 days of past visits for the reports | `docker compose run --rm seed-history` |
+| Read the simulated emails and SMS | open http://localhost:4010 |
 | Check the sample files and measure speed | `docker compose run --rm process-samples` |
 | Screen tests | `docker compose run --rm --build web-test` |
 | Analytics tests | `docker compose run --rm --build analytics-test` |
@@ -54,7 +56,7 @@ Demo accounts are for local use. Never seed a public deployment.
 
 ## Known limits
 
-- Waiting-list offers appear in the app only. Email and SMS come in Part 6.
+- Messages and record exchange use a local sandbox. No real provider or hospital is connected.
 - Changing working hours does not move appointments that are already booked.
 - A shift cannot pass midnight; enter it as two days.
 - A new patient cannot create a portal login yet; only seeded patients have one.
@@ -70,6 +72,7 @@ Demo accounts are for local use. Never seed a public deployment.
 
 - [Architecture](docs/architecture.md)
 - [Screens (Assessment 01)](docs/frontend.md)
+- [FHIR exchange and messages (Assessment 08)](docs/interoperability.md)
 - [Data processing (Assessment 05)](docs/data-processing.md)
 - [Reports (Assessment 06)](docs/analytics.md)
 - [API (Assessment 02)](docs/api.md)

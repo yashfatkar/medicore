@@ -6,12 +6,15 @@ import { ok, protectedRoutes } from './http.js';
 import { appointmentRoutes } from './modules/appointments.js';
 import { billingRoutes } from './modules/billing.js';
 import { clinicalRoutes } from './modules/clinical.js';
+import { exchangeRoutes } from './modules/exchange.js';
 import { peopleRoutes } from './modules/people.js';
 import { reportRoutes } from './modules/reports.js';
 import { schedulingRoutes } from './modules/scheduling.js';
+import type { PartnerSettings } from './partner.js';
+import { webhookRoutes } from './webhooks.js';
 
 /** Everything under /api/v1. */
-export function createApi(deps: AuthDeps & { analytics: Analytics }) {
+export function createApi(deps: AuthDeps & { analytics: Analytics; partner?: PartnerSettings; webhookSecret?: string }) {
   const auth = createAuth(deps);
   const { router: secured, route } = protectedRoutes({ ...deps, authenticate: auth.authenticate });
 
@@ -31,8 +34,9 @@ export function createApi(deps: AuthDeps & { analytics: Analytics }) {
   clinicalRoutes(route);
   billingRoutes(route);
   reportRoutes(route, deps.analytics);
+  exchangeRoutes(route, deps.partner, deps.logger);
 
   return Router()
     .use((_req, res, next) => { res.setHeader('cache-control', 'no-store'); next(); })
-    .use(auth.router).use(secured);
+    .use(webhookRoutes(deps.pool, deps.logger, deps.webhookSecret)).use(auth.router).use(secured);
 }

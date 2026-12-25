@@ -93,8 +93,8 @@ export function LabWork({ patientId }: { patientId: string }) {
   const list = useApi<Page<LabOrder>>(`/patients/${patientId}/lab-orders?pageSize=10&page=${page}`);
   return <Section title="Lab work"><Load from={list}>{(l) => <><LabList items={l.data} /><Pager page={page} info={l.page} onChange={setPage} /></>}</Load></Section>;
 }
-export function ClinicalRecord({ patientId }: { patientId: string }) {
+export function ClinicalRecord({ patientId, after }: { patientId: string; after?: ReactNode }) {
   // One request decides about consent, so a closed record shows one message and not three.
   const gate = useApi<Page<Encounter>>(`/patients/${patientId}/encounters?pageSize=10&page=1`);
-  return <Load from={gate}>{() => <><Visits patientId={patientId} /><Prescriptions patientId={patientId} /><LabWork patientId={patientId} /></>}</Load>;
+  return <Load from={gate}>{() => <><Visits patientId={patientId} /><Prescriptions patientId={patientId} /><LabWork patientId={patientId} />{after}</>}</Load>;
 }

@@ -4,6 +4,7 @@ import { requirePatientAccess, type Me } from '../access.js';
 import { one, rows, type Queryable } from '../db.js';
 import { AppError, conflict, notFound } from '../errors.js';
 import { created, idParam, limits, ok, paged, pageQuery, type Route } from '../http.js';
+import { notify } from '../messages.js';
 import { freeSlots, lockDoctor, withdrawOffer } from '../scheduling.js';
 
 const when = z.iso.datetime({ offset: true });
@@ -83,6 +84,7 @@ export function schedulingRoutes(route: Route) {
       if (w.late) throw conflict('OFFER_EXPIRED', 'This offer has expired');
       await db.query(`UPDATE appointments SET status = 'booked', created_by = $2 WHERE id = $1`, [w.appointmentId, me.userId]);
       await db.query(`UPDATE waitlist_entries SET status = 'booked', offer_expires_at = NULL WHERE id = $1`, [id]);
+      await notify(db, 'booked', w.appointmentId);
       return ok(await one(db, `${ENTRY} WHERE w.id = $1`, [id]), { entityId: id, patientId: w.patientId });
     });
 

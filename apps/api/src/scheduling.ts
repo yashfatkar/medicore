@@ -2,6 +2,7 @@
 import type pg from 'pg';
 import { one, rows, transaction, type Queryable } from './db.js';
 import { AppError, notFound } from './errors.js';
+import { notify } from './messages.js';
 
 /**
  * Stops the doctor's hours or leave changing while a booking is being made.
@@ -101,6 +102,7 @@ export async function offerSlot(db: pg.PoolClient, slot: FreedSlot): Promise<boo
         offer_expires_at = least(now() + interval '2 hours', $3::timestamptz - interval '1 hour') WHERE id = $1`,
       [entry.id, held!.id, slot.startsAt]);
       await systemAudit(db, slot.hospitalId, 'waitlist.offer', entry.id, entry.patientId);
+      await notify(db, 'waitlist_offer', held!.id);
       await db.query('RELEASE SAVEPOINT offer');
       return true;
     } catch (err) {

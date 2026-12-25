@@ -51,6 +51,10 @@ services:
       # Reports. If the key is missing, reports are off and everything else works.
       ANALYTICS_URL: http://analytics:8000
       ANALYTICS_KEY: ${ANALYTICS_KEY:-}
+      # Sharing records and messages. If the keys are missing, both are off.
+      PARTNER_URL: http://sandbox:4010
+      PARTNER_KEY: ${PARTNER_KEY:-}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
       # Lets the demo check in future appointments. This file is for local use;
       # the production setup must leave it off.
       ALLOW_EARLY_CHECK_IN: ${ALLOW_EARLY_CHECK_IN:-true}
@@ -85,11 +89,13 @@ services:
       api: { condition: service_healthy }
     restart: unless-stopped
 
-  # Passes unanswered waiting-list offers to the next patient.
+  # Passes on waiting-list offers, sends messages and shares records.
   worker:
     image: medicore-api
     command: [node, dist/worker.js]
     environment:
+      PARTNER_URL: http://sandbox:4010
+      PARTNER_KEY: ${PARTNER_KEY:-}
       DATABASE_URL: postgres://medicore_app:${APP_DB_PASSWORD}@postgres:5432/medicore
       LOG_LEVEL: ${LOG_LEVEL:-info}
     networks: [private]
@@ -101,6 +107,28 @@ services:
       timeout: 5s
       retries: 4
       start_period: 10s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  # Training stand-in for the other hospital and the email and SMS provider.
+  # Open http://localhost:4010 to read the messages. It never reaches real people.
+  sandbox:
+    image: medicore-api
+    command: [node, dist/sandbox/server.js]
+    environment:
+      NODE_ENV: development
+      PARTNER_KEY: ${PARTNER_KEY:-}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+      WEBHOOK_URL: http://api:4000/api/v1/webhooks/messages
+    ports: ["127.0.0.1:${SANDBOX_PORT:-4010}:4010"]
+    networks: [private, edge]
+    init: true
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4010/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     depends_on:
       migrate: { condition: service_completed_successfully }
     restart: unless-stopped

@@ -42,6 +42,7 @@ const patientId = expect('Patient opens own account', await call(patient, 'GET',
 const providerId = expect('Dr Asha opens own account', await call(asha, 'GET', '/auth/me'), 200).staffId;
 // A random week in the coming year, so the demo can be repeated.
 const from = new Date(Date.now() + randomInt(3, 350) * 86_400_000).toISOString().slice(0, 10);
+expect('Patient agrees to messages', await call(patient, 'PUT', `/patients/${patientId}/consents/notifications`, {}), 200);
 const free = expect('Reception looks up free slots', await call(reception, 'GET', `/providers/${providerId}/availability?from=${from}&days=7`), 200);
 if (free.slots.length < 2) throw new Error('No free slots in this week. Run the demo again.');
 const pick = randomInt(0, free.slots.length - 1);
@@ -83,6 +84,22 @@ const offers = expect('Second patient checks for offers', await call(other, 'GET
 if (offers[0]?.id !== waiting.id) throw new Error('The freed slot was not offered');
 expect('Nobody else can take the held slot', await call(reception, 'POST', '/appointments', later), 409);
 expect('Second patient accepts the offer', await call(other, 'POST', `/waitlist/${waiting.id}/accept`), 200);
+
+console.log('\nOther hospital and messages');
+expect('Patient agrees to share records', await call(patient, 'PUT', `/patients/${patientId}/consents/data_sharing`, {}), 200);
+const exchange = await call(asha, 'POST', `/patients/${patientId}/exchanges`, { reason: 'Demo: second opinion' });
+if (exchange.json?.error?.code === 'EXCHANGE_OFF') console.log('  --  Switched off. Add PARTNER_KEY and WEBHOOK_SECRET to .env');
+else {
+  if (exchange.json?.error?.code !== 'ALREADY_WAITING') expect('Dr Asha sends the records', exchange, 201);
+  const until = async (label: string, test: () => Promise<boolean>) => {
+    for (let n = 0; n < 45; n++) { if (await test()) { console.log(`  OK  ${label}`); return; } await new Promise((r) => setTimeout(r, 1000)); }
+    throw new Error(`${label}: not within 45 seconds. Look at: docker compose logs worker`);
+  };
+  await until('The worker delivers them to the other hospital', async () => (await call(asha, 'GET', `/patients/${patientId}/exchanges?pageSize=1`)).json.data[0].status === 'sent');
+  const elsewhere = expect('Dr Asha reads results from the other hospital', await call(asha, 'GET', `/patients/${patientId}/outside-results`), 200);
+  console.log(`      ${elsewhere.results.length} results, for example ${elsewhere.results[0]?.name}: ${elsewhere.results[0]?.value}`);
+  await until('All messages have left the queue', async () => (await call(admin, 'GET', '/messages')).json.waiting.count === 0);
+}
 
 console.log('\nAccess control');
 const records = `/patients/${patientId}/encounters`;
