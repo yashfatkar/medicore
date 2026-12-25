@@ -6,6 +6,7 @@ import { useAction, useApi } from '@/lib/data';
 import { day } from '@/lib/format';
 import { useMe } from '@/lib/session';
 import type { Encounter, LabOrder, LabResult, Page, Prescription } from '@/lib/types';
+import { Overview } from './overview';
 import { ConfirmButton, Empty, Load, Pager, Problem, Status, useNotice } from './ui';
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => <section className="mt-9"><h2 className="mb-3">{title}</h2>{children}</section>;
@@ -94,7 +95,8 @@ export function LabWork({ patientId }: { patientId: string }) {
   return <Section title="Lab work"><Load from={list}>{(l) => <><LabList items={l.data} /><Pager page={page} info={l.page} onChange={setPage} /></>}</Load></Section>;
 }
 export function ClinicalRecord({ patientId, after }: { patientId: string; after?: ReactNode }) {
+  const { role } = useMe();
   // One request decides about consent, so a closed record shows one message and not three.
   const gate = useApi<Page<Encounter>>(`/patients/${patientId}/encounters?pageSize=10&page=1`);
-  return <Load from={gate}>{() => <><Visits patientId={patientId} /><Prescriptions patientId={patientId} /><LabWork patientId={patientId} />{after}</>}</Load>;
+  return <Load from={gate}>{() => <>{(role === 'doctor' || role === 'nurse') && <Overview patientId={patientId} />}<Visits patientId={patientId} /><Prescriptions patientId={patientId} /><LabWork patientId={patientId} />{after}</>}</Load>;
 }

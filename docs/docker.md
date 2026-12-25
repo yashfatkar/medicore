@@ -13,8 +13,11 @@
 - **Worker:** the same image as the API with another command. It has no network port;
   its health check looks at the time of the last successful sweep.
 
+- **AI:** the AI service has no database login and no internet. Ollama starts only when it is chosen,
+  has no published port, and needs the internet only to download models.
+
 Still to do: staging and production settings, resource limits,
-and AI service configuration.
+and a graphics card for the model.
 
 ## Show it to an evaluator
 

@@ -51,6 +51,10 @@ services:
       # Reports. If the key is missing, reports are off and everything else works.
       ANALYTICS_URL: http://analytics:8000
       ANALYTICS_KEY: ${ANALYTICS_KEY:-}
+      # The assistant. If the key is missing, people see passages without a written answer.
+      AI_URL: http://ai:8100
+      AI_KEY: ${AI_KEY:-}
+      AI_QUESTIONS_PER_10_MINUTES: ${AI_QUESTIONS_PER_10_MINUTES:-30}
       # Sharing records and messages. If the keys are missing, both are off.
       PARTNER_URL: http://sandbox:4010
       PARTNER_KEY: ${PARTNER_KEY:-}
@@ -89,11 +93,13 @@ services:
       api: { condition: service_healthy }
     restart: unless-stopped
 
-  # Passes on waiting-list offers, sends messages and shares records.
+  # Passes on waiting-list offers, sends messages, shares records and prepares documents.
   worker:
     image: medicore-api
     command: [node, dist/worker.js]
     environment:
+      AI_URL: http://ai:8100
+      AI_KEY: ${AI_KEY:-}
       PARTNER_URL: http://sandbox:4010
       PARTNER_KEY: ${PARTNER_KEY:-}
       DATABASE_URL: postgres://medicore_app:${APP_DB_PASSWORD}@postgres:5432/medicore
@@ -109,6 +115,46 @@ services:
       start_period: 10s
     depends_on:
       migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  # Answers from approved passages. Test mode ("mock") needs no model.
+  # It has no database login and no way to the internet.
+  ai:
+    build: { context: apps/ai, target: runtime }
+    environment:
+      AI_KEY: ${AI_KEY:-}
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      AI_BASE_URL: ${AI_BASE_URL:-http://ollama:11434/v1}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_CHAT_MODEL: ${AI_CHAT_MODEL:-llama3.2:3b}
+      AI_EMBED_MODEL: ${AI_EMBED_MODEL:-nomic-embed-text}
+      AI_MIN_SCORE: ${AI_MIN_SCORE:-}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-120}
+    networks: [private]
+    init: true
+    mem_limit: 512m
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8100/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Local model server. Starts only with COMPOSE_PROFILES=ollama in .env.
+  # It needs the "edge" network once, to download models. It has no published port.
+  ollama:
+    profiles: [ollama]
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_CONTEXT_LENGTH: 8192
+    volumes: [ollama-models:/root/.ollama]
+    networks: [private, edge]
+    healthcheck:
+      test: [CMD, ollama, list]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
   # Training stand-in for the other hospital and the email and SMS provider.
@@ -167,6 +213,27 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
 
+  # Sample documents for the assistant.
+  seed-knowledge:
+    profiles: [tools]
+    image: medicore-api
+    command: [node, dist/db/seed-knowledge.js]
+    environment: { <<: *owner-env, NODE_ENV: development }
+    networks: [private]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Measures the assistant with a fixed list of questions. Fails when a limit is missed.
+  ai-eval:
+    profiles: [tools]
+    image: medicore-api
+    command: [node, dist/ai/evaluate.js]
+    environment: { DEMO_BASE_URL: "http://api:4000", DEMO_PASSWORD: "${DEMO_PASSWORD:-}" }
+    networks: [private]
+    depends_on:
+      api: { condition: service_healthy }
+      ai: { condition: service_healthy }
+
   # Checks the sample files and prints the rejected rows.
   process-samples:
     profiles: [tools]
@@ -197,6 +264,11 @@ services:
     profiles: [tools]
     build: { context: apps/web, target: test }
 
+  ai-test:
+    profiles: [tools]
+    build: { context: apps/ai, target: test }
+    network_mode: none
+
   analytics-test:
     profiles: [tools]
     build: { context: apps/analytics, target: test }
@@ -209,3 +281,4 @@ networks:
 volumes:
   postgres-data:
   redis-data:
+  ollama-models:

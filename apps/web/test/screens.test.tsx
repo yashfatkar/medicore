@@ -4,11 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AppLayout from '@/app/(app)/layout';
 import StartPage from '@/app/(app)/page';
 import MessagesPage from '@/app/(app)/messages/page';
+import AssistantPage from '@/app/(app)/assistant/page';
+import AiPage from '@/app/(app)/ai/page';
 import FileCheckPage from '@/app/(app)/file-check/page';
 import ReportsPage from '@/app/(app)/reports/page';
 import LoginPage from '@/app/login/page';
 import { Consents } from '@/components/consents';
 import { Sharing } from '@/components/exchange';
+import { Overview } from '@/components/overview';
 import { Invoices } from '@/components/invoices';
 import { ClinicalRecord } from '@/components/records';
 import type { Role } from '@/lib/types';
@@ -57,13 +60,13 @@ describe('login', () => {
 describe('each role sees its own start page and menu', () => {
   const empty = { 'GET /appointments': list([]), 'GET /waitlist': list([]), 'GET /providers': list([]), 'GET /lab-orders': list([]), 'GET /patients': list([]), 'GET /staff': list([]) };
   it.each<[Role, string, string[]]>([
-    ['patient', 'Your appointments', ['Appointments', 'Records', 'Bills', 'Consent']],
-    ['receptionist', 'Today', ['Today', 'Patients', 'Waiting list']],
-    ['doctor', 'Today', ['My day', 'Patients']],
-    ['nurse', 'Today', ['Today', 'Patients']],
-    ['lab_technician', 'Lab orders', ['Lab orders', 'Check a file']],
-    ['billing_officer', 'Patients', ['Patients and bills']],
-    ['administrator', 'Staff', ['Staff', 'Hours and leave', 'Reports', 'Messages', 'Check a file', 'Audit log']],
+    ['patient', 'Your appointments', ['Appointments', 'Records', 'Bills', 'Consent', 'Ask MediCore']],
+    ['receptionist', 'Today', ['Today', 'Patients', 'Waiting list', 'Ask MediCore']],
+    ['doctor', 'Today', ['My day', 'Patients', 'Ask MediCore']],
+    ['nurse', 'Today', ['Today', 'Patients', 'Ask MediCore']],
+    ['lab_technician', 'Lab orders', ['Lab orders', 'Check a file', 'Ask MediCore']],
+    ['billing_officer', 'Patients', ['Patients and bills', 'Ask MediCore']],
+    ['administrator', 'Staff', ['Staff', 'Hours and leave', 'Reports', 'Messages', 'Check a file', 'Documents', 'Assistant settings', 'Audit log', 'Ask MediCore']],
   ])('%s', async (role, heading, links) => {
     fakeApi({ ...signedIn(role), ...empty });
     inside();
@@ -202,6 +205,76 @@ describe('exchange and messages', () => {
     await user.click(screen.getByRole('button', { name: 'Send again' }));
     expect(await screen.findByText('The message will be sent again')).toBeVisible();
     expect(fake.sent('POST /messages/m1/retry')).toHaveLength(1);
+  });
+});
+
+describe('the assistant', () => {
+  const source = { documentId: 'd', title: 'Visiting rules', source: 'Policy P-01', version: 1, heading: 'Times', text: 'From 16:00 to 19:00.' };
+  const steps = (...events: object[]) => ({ __lines: events });
+  const ask = async (text: string) => { await user.type(await screen.findByLabelText('Your question'), text); await user.click(screen.getByRole('button', { name: 'Ask' })); };
+  beforeEach(() => { nav.path = '/assistant'; });
+  it('shows the answer as plain text, with its source and feedback', async () => {
+    const fake = fakeApi({ ...signedIn('patient'), 'POST /assistant/questions': steps({ type: 'step', step: 'searching' }, { type: 'sources', sources: [source, source] }, { type: 'answer', runId: 'r1', outcome: 'answered', text: 'From 16:00 <img src=x onerror=alert(1)>', sources: [source] }), 'PUT /assistant/runs/r1/feedback': undefined });
+    inside(<AssistantPage />);
+    await ask('When can visitors come?');
+    expect(await screen.findByText('From 16:00 <img src=x onerror=alert(1)>')).toBeVisible();
+    expect(document.querySelector('img')).toBeNull();
+    expect(screen.getByText('Policy P-01, version 1')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'No' }));
+    await user.type(screen.getByLabelText(/What would be correct/), 'Old times');
+    await user.click(screen.getByRole('button', { name: 'Send feedback' }));
+    expect(await screen.findByText(/Your feedback was saved/)).toBeVisible();
+    expect(fake.sent('PUT /assistant/runs/r1/feedback')[0]!.body).toEqual({ helpful: false, comment: 'Old times' });
+  });
+  it('sends an emergency to 112 and gives no other answer', async () => {
+    fakeApi({ ...signedIn('patient'), 'POST /assistant/questions': steps({ type: 'answer', runId: 'r', outcome: 'refused', reason: 'emergency', text: '', sources: [] }) });
+    inside(<AssistantPage />);
+    await ask('I have chest pain');
+    expect(await screen.findByRole('alert')).toHaveTextContent('112');
+  });
+  it('can be stopped, and explains when it is switched off', async () => {
+    let free = () => {};
+    let off = false;
+    fakeApi({ ...signedIn('patient'), 'POST /assistant/questions': () => (off ? fail(503, 'ASSISTANT_OFF', 'The assistant is switched off. Everything else works as usual') : new Promise((r) => { free = () => r(steps({ type: 'answer', runId: 'r', outcome: 'answered', text: 'too late', sources: [] })); })) });
+    inside(<AssistantPage />);
+    await ask('When can visitors come?');
+    await user.click(await screen.findByRole('button', { name: 'Stop' }));
+    free();
+    expect(await screen.findByText('Stopped without an answer.')).toBeVisible();
+    expect(screen.queryByText('too late')).toBeNull();
+    off = true;
+    await ask('And now?');
+    expect(await screen.findByRole('alert')).toHaveTextContent('switched off');
+  });
+  it('says so when the answer breaks off before the end', async () => {
+    fakeApi({ ...signedIn('patient'), 'POST /assistant/questions': steps({ type: 'step', step: 'searching' }) });
+    inside(<AssistantPage />);
+    await ask('When can visitors come?');
+    expect(await screen.findByRole('alert')).toHaveTextContent('The answer stopped. Try again.');
+  });
+  it('shows the facts behind each sentence of the overview, and the facts alone without a model', async () => {
+    let outcome = 'answered';
+    fakeApi({ ...signedIn('doctor'), 'POST /patients/p1/overview': () => steps({ type: 'facts', facts: ['Visit on 1 Dec', 'Lab 92'] }, { type: 'overview', runId: 'r', outcome, sentences: outcome === 'answered' ? [{ text: 'One visit.', facts: [1] }] : [], leftOut: 1 }) });
+    nav.path = '/';
+    inside(<Overview patientId="p1" />);
+    await user.click(await screen.findByRole('button', { name: 'Prepare overview' }));
+    expect(await screen.findByText('(fact 1)')).toBeVisible();
+    expect(screen.getByText(/1 sentence was removed/)).toBeVisible();
+    outcome = 'sources_only';
+    await user.click(screen.getByRole('button', { name: 'Prepare again' }));
+    expect(await screen.findByText(/No safe overview could be written/)).toBeVisible();
+    expect(screen.getByText('Lab 92')).toBeVisible();
+  });
+  it('warns the administrator and asks before switching off', async () => {
+    nav.path = '/ai';
+    const zero = { total: 0, answered: 0, notFound: 0, refused: 0, sourcesOnly: 0, failed: 0, cancelled: 0, medianMs: null, p90Ms: null, helpful: 0, notHelpful: 0 };
+    const fake = fakeApi({ ...signedIn('administrator'), 'PATCH /ai/settings': { data: {} }, 'GET /ai/status': { data: { settings: { enabled: true, answerPrompt: null, summaryPrompt: null, dailyTokens: 1000, usedToday: 900 }, service: null, stats: zero, comments: [], documentsWaiting: 0 } } });
+    inside(<AiPage />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/does not answer.*90% of today/);
+    await user.click(screen.getByRole('button', { name: 'Switch off' }));
+    expect(fake.sent('PATCH /ai/settings')).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Yes, switch off' }));
+    await waitFor(() => expect(fake.sent('PATCH /ai/settings')[0]!.body).toEqual({ enabled: false }));
   });
 });
 

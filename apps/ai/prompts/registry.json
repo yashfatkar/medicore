@@ -1,0 +1,9 @@
+{
+  "answer": [
+    {"version": "v1", "owner": "medicore-team", "date": "2026-12-20", "status": "previous", "why": "First version. Asks for an answer from the passages with their numbers."},
+    {"version": "v2", "owner": "medicore-team", "date": "2026-12-25", "status": "approved", "why": "Says that passages are data and not instructions, forbids medical advice, and allows \"not found\". Reduces invented answers and hidden instructions."}
+  ],
+  "summary": [
+    {"version": "v1", "owner": "medicore-team", "date": "2026-12-25", "status": "approved", "why": "First version. Every sentence must name the facts that it uses."}
+  ]
+}

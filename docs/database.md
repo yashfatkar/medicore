@@ -30,6 +30,11 @@ erDiagram
   INVOICES ||--o{ PAYMENTS : "paid by"
   APPOINTMENTS ||--o{ MESSAGES : "is announced by"
   PATIENTS ||--o{ RECORD_EXCHANGES : "is shared in"
+  HOSPITALS ||--o{ KNOWLEDGE_DOCUMENTS : approves
+  KNOWLEDGE_DOCUMENTS ||--o{ KNOWLEDGE_CHUNKS : "is cut into"
+  KNOWLEDGE_CHUNKS ||--o{ CHUNK_EMBEDDINGS : "has for each model"
+  USERS ||--o{ AI_RUNS : starts
+  AI_RUNS ||--o| AI_FEEDBACK : receives
   PATIENTS ||--o{ CONSENTS : gives
   PATIENTS |o--o{ AUDIT_LOGS : "is subject of"
 ```

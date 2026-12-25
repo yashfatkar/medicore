@@ -8,12 +8,13 @@ import type { AuditEntry, Page } from '@/lib/types';
 
 const REASONS: Record<string, string> = {
   no_sharing_consent: 'No consent to share',
+  no_ai_consent: 'No consent for AI',
   no_relationship: 'Not in this person’s care', no_active_consent: 'No treatment consent', role_not_allowed: 'Role not allowed',
   patient_not_in_hospital: 'Unknown patient', not_found_in_hospital: 'Unknown record', not_encounter_doctor: 'Not the doctor of the visit',
   not_appointment_doctor: 'Not the doctor of the appointment', not_prescriber: 'Not the prescribing doctor', not_ordering_doctor: 'Not the ordering doctor', draft_invoice: 'Bill not issued yet',
 };
-const THINGS: Record<string, string> = { encounter: 'visit', exchange: 'record exchange', time_off: 'leave', schedule: 'working hours', auth: 'account', waitlist: 'waiting list', invoice: 'bill', provider: 'doctor', lab_order: 'lab order', lab_result: 'lab result', audit: 'audit log', availability: 'free times' };
-const VERBS: Record<string, string> = { list: 'Viewed list', read: 'Opened', create: 'Created', update: 'Changed', replace: 'Changed', delete: 'Removed', status: 'Changed status', start: 'Started', me: 'Opened', queue: 'Viewed list', read_outside: 'Asked another hospital', retry: 'Sent again' };
+const THINGS: Record<string, string> = { encounter: 'visit', exchange: 'record exchange', ai: 'assistant settings', time_off: 'leave', schedule: 'working hours', auth: 'account', waitlist: 'waiting list', invoice: 'bill', provider: 'doctor', lab_order: 'lab order', lab_result: 'lab result', audit: 'audit log', availability: 'free times' };
+const VERBS: Record<string, string> = { list: 'Viewed list', read: 'Opened', create: 'Created', update: 'Changed', replace: 'Changed', delete: 'Removed', status: 'Changed status', start: 'Started', me: 'Opened', queue: 'Viewed list', read_outside: 'Asked another hospital', retry: 'Sent again', ask: 'Asked', overview: 'Patient overview by', approve: 'Approved', change: 'Changed', withdraw: 'Withdrew', settings: 'Changed' };
 /** "encounter.read" becomes "Opened: visit". */
 const words = (action: string) => {
   const [thing = '', verb = ''] = action.split('.');

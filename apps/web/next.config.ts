@@ -8,6 +8,8 @@ const api = process.env.API_URL ?? 'http://localhost:4000';
 const config: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
+  // A local model can need more than the usual 30 seconds.
+  experimental: { proxyTimeout: 200_000 },
   rewrites: async () => [{ source: '/api/v1/:path*', destination: `${api}/api/v1/:path*` }],
   headers: async () => [{
     source: '/:path*',

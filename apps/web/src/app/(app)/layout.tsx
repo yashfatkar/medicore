@@ -22,7 +22,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const role = state.me.roles[0]!;
   const { color, label, nav } = ROLES[role];
   // Patient and visit pages belong to the item that leads to them.
-  const current = nav.find((n) => n.href !== '/' && path.startsWith(n.href)) ?? (path === '/' ? nav[0] : nav.find((n) => n.label.startsWith('Patients')) ?? nav[1]);
+  const current = nav.find((n) => n.href !== '/' && (path === n.href || path.startsWith(`${n.href}/`))) ?? (path === '/' ? nav[0] : nav.find((n) => n.label.startsWith('Patients')) ?? nav[1]);
   return (
     <div style={{ '--color-line': color } as CSSProperties} className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to content</a>

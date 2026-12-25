@@ -42,6 +42,8 @@ const patientId = expect('Patient opens own account', await call(patient, 'GET',
 const providerId = expect('Dr Asha opens own account', await call(asha, 'GET', '/auth/me'), 200).staffId;
 // A random week in the coming year, so the demo can be repeated.
 const from = new Date(Date.now() + randomInt(3, 350) * 86_400_000).toISOString().slice(0, 10);
+// Someone may have withdrawn it on screen before.
+expect('Patient agrees to treatment', await call(patient, 'PUT', `/patients/${patientId}/consents/treatment`, {}), 200);
 expect('Patient agrees to messages', await call(patient, 'PUT', `/patients/${patientId}/consents/notifications`, {}), 200);
 const free = expect('Reception looks up free slots', await call(reception, 'GET', `/providers/${providerId}/availability?from=${from}&days=7`), 200);
 if (free.slots.length < 2) throw new Error('No free slots in this week. Run the demo again.');
