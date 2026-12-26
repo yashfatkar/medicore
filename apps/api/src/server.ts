@@ -1,8 +1,10 @@
 import pg from 'pg';
 import { pino } from 'pino';
 import { createClient } from 'redis';
+import { createApi } from './api.js';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
+import { redisLimiter } from './rate-limit.js';
 
 const config = loadConfig();
 const logger = pino({ level: config.LOG_LEVEL });
@@ -17,6 +19,7 @@ redis.connect().catch((err) => logger.warn({ err }, 'redis not connected'));
 
 const app = createApp({
   logger,
+  api: createApi({ pool, logger, limiter: redisLimiter(redis), jwtSecret: config.JWT_SECRET, cookieSecure: config.COOKIE_SECURE }),
   checks: { database: () => pool.query('SELECT 1'), redis: () => redis.ping() },
 });
 const server = app.listen(config.PORT, (err?: Error) => {

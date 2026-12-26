@@ -5,13 +5,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrate } from '../src/db/migrate.js';
 import { seed, seedId } from '../src/db/seed.js';
-
-// Runs on a separate database that is dropped and rebuilt every time.
-const ownerUrl = process.env.TEST_OWNER_DATABASE_URL;
-const appPassword = process.env.APP_DB_PASSWORD;
-if (!ownerUrl || !appPassword) throw new Error('Set TEST_OWNER_DATABASE_URL and APP_DB_PASSWORD');
-const dbName = new URL(ownerUrl).pathname.slice(1);
-if (!/^\w+_test$/.test(dbName)) throw new Error('The test database name must end in _test');
+import { appPassword, appUrl, DEMO_PASSWORD, ownerUrl, rebuildDatabase } from './setup.js';
 
 const blr = (s: string) => seedId(`BLR:${s}`);
 const pun = (s: string) => seedId(`PUN:${s}`);
@@ -25,20 +19,9 @@ const book = (start: string, end: string, o: { provider?: string; patient?: stri
   [H, o.patient ?? blr('patient1'), o.provider ?? blr('dr.asha'), start, end, o.status ?? 'booked']);
 
 beforeAll(async () => {
-  const adminUrl = new URL(ownerUrl);
-  adminUrl.pathname = '/postgres';
-  const admin = new pg.Client({ connectionString: adminUrl.href });
-  await admin.connect();
-  await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
-  await admin.query(`CREATE DATABASE ${dbName}`);
-  await admin.end();
-  await migrate({ ownerUrl, appPassword });
-  await seed(ownerUrl);
+  await rebuildDatabase();
   owner = new pg.Pool({ connectionString: ownerUrl });
-  const appUrl = new URL(ownerUrl);
-  appUrl.username = 'medicore_app';
-  appUrl.password = encodeURIComponent(appPassword);
-  app = new pg.Pool({ connectionString: appUrl.href, max: 20 });
+  app = new pg.Pool({ connectionString: appUrl, max: 20 });
 });
 afterAll(async () => { await app?.end(); await owner?.end(); });
 
@@ -47,7 +30,7 @@ describe('migrations and seed', () => {
     const count = async () => (await owner.query('SELECT count(*)::int n FROM appointments')).rows[0].n;
     const before = await count();
     expect(await migrate({ ownerUrl, appPassword })).toEqual([]);
-    await seed(ownerUrl);
+    await seed(ownerUrl, DEMO_PASSWORD);
     expect(await count()).toBe(before);
   });
 

@@ -6,6 +6,9 @@ const schema = z.object({
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
   DATABASE_URL: z.url(),
   REDIS_URL: z.url(),
+  JWT_SECRET: z.string().min(32),
+  // Secure cookies need HTTPS. Turn off only on your own computer.
+  COOKIE_SECURE: z.stringbool().default(true),
 });
 
 export type Config = z.infer<typeof schema>;

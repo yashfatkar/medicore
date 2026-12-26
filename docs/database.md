@@ -5,6 +5,9 @@ erDiagram
   HOSPITALS ||--o{ USERS : has
   HOSPITALS ||--o{ DEPARTMENTS : has
   USERS ||--o{ USER_ROLES : holds
+  USERS ||--o{ SESSIONS : opens
+  SESSIONS ||--o{ REFRESH_TOKENS : uses
+  HOSPITALS ||--o{ HOSPITAL_COUNTERS : numbers
   USERS ||--o| STAFF : "may be"
   USERS ||--o| PATIENTS : "may be"
   DEPARTMENTS |o--o{ STAFF : groups
@@ -45,14 +48,14 @@ Code would read "is the slot free?", then insert. Two requests can both read
 insert, so only one can succeed. A test sends 20 bookings at once and expects one winner.
 
 PostgreSQL can report a losing booking as an overlap (`23P01`) or, under heavy
-contention, a deadlock (`40P01`). The API must retry a deadlock and report an overlap as 409.
+contention, a deadlock (`40P01`). The API retries a deadlock and reports an overlap as 409.
 
 ## Limits
 
 - `consents_one_active_idx` cannot consider the clock, so an expired consent must be
-  revoked before a new one is granted. The API will do both in one transaction.
+  revoked before a new one is granted. The API does both in one transaction.
 - The audit trigger does not stop a database superuser who disables it.
-- Status steps (such as `booked` to `completed`) are not checked yet; that is Part 3.
+- Status steps (such as `booked` to `completed`) are checked by the API, not by the database.
 
 ## Migrations
 

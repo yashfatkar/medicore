@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import express, { type NextFunction, type Request, type Response } from 'express';
+import cookieParser from 'cookie-parser';
+import express, { type NextFunction, type Request, type Response, type Router } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
+import { AppError } from './errors.js';
 
 export type Check = () => Promise<unknown>;
 export interface AppDeps {
@@ -9,12 +11,8 @@ export interface AppDeps {
   /** Dependencies that must answer before the API accepts traffic. */
   checks: Record<string, Check>;
   checkTimeoutMs?: number;
-}
-
-export class AppError extends Error {
-  constructor(readonly status: number, readonly code: string, message: string) {
-    super(message);
-  }
+  /** Routes served under /api/v1. */
+  api?: Router;
 }
 
 function withTimeout(work: Promise<unknown>, ms: number): Promise<unknown> {
@@ -25,7 +23,7 @@ function withTimeout(work: Promise<unknown>, ms: number): Promise<unknown> {
   return Promise.race([work, limit]).finally(() => clearTimeout(timer));
 }
 
-export function createApp({ logger, checks, checkTimeoutMs = 2000 }: AppDeps) {
+export function createApp({ logger, checks, checkTimeoutMs = 2000, api }: AppDeps) {
   const app = express();
   app.use(helmet());
 
@@ -37,12 +35,12 @@ export function createApp({ logger, checks, checkTimeoutMs = 2000 }: AppDeps) {
     const start = performance.now();
     res.on('finish', () => {
       // Path only: query strings can contain patient details.
-      logger.info({ requestId: id, method: req.method, path: req.path,
+      logger.info({ requestId: id, method: req.method, path: req.originalUrl.split('?')[0],
         status: res.statusCode, ms: Math.round(performance.now() - start) }, 'request');
     });
     next();
   });
-  app.use(express.json({ limit: '100kb' }));
+  app.use(express.json({ limit: '100kb' }), cookieParser());
 
   // Is the process alive?
   app.get('/health', (_req, res) => { res.json({ status: 'ok' }); });
@@ -62,6 +60,8 @@ export function createApp({ logger, checks, checkTimeoutMs = 2000 }: AppDeps) {
     res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'not_ready', checks: Object.fromEntries(results) });
   });
 
+  if (api) app.use('/api/v1', api);
+
   app.use((_req, _res, next) => next(new AppError(404, 'NOT_FOUND', 'Route not found')));
 
   app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
@@ -78,7 +78,7 @@ export function createApp({ logger, checks, checkTimeoutMs = 2000 }: AppDeps) {
       }
     }
     res.status(safe.status).json({
-      error: { code: safe.code, message: safe.message, requestId: res.locals.requestId },
+      error: { code: safe.code, message: safe.message, details: safe.details, requestId: res.locals.requestId },
     });
   });
   return app;

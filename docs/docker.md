@@ -18,3 +18,5 @@ and AI service configuration.
 2. `docker compose stop redis`, then open `/ready`: it returns 503 and `/health` still works.
 3. `docker compose start redis`: `/ready` recovers without restarting the API.
 4. `docker compose down`, then `up -d --wait`: the demo data is still there.
+
+`docker compose run --rm demo` runs a full patient visit against the live API and prints each step.
