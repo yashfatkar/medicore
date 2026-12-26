@@ -40,8 +40,14 @@ const admin = await login('admin.leela');
 console.log('\nBooking');
 const patientId = expect('Patient opens own account', await call(patient, 'GET', '/auth/me'), 200).patientId;
 const providerId = expect('Dr Asha opens own account', await call(asha, 'GET', '/auth/me'), 200).staffId;
-const start = new Date(Date.now() + randomInt(10, 20_000) * 1_800_000);
-const booking = { patientId, providerId, startsAt: start.toISOString(), endsAt: new Date(start.getTime() + 1_800_000).toISOString() };
+// A random week in the coming year, so the demo can be repeated.
+const from = new Date(Date.now() + randomInt(3, 350) * 86_400_000).toISOString().slice(0, 10);
+const free = expect('Reception looks up free slots', await call(reception, 'GET', `/providers/${providerId}/availability?from=${from}&days=7`), 200);
+if (free.slots.length < 2) throw new Error('No free slots in this week. Run the demo again.');
+const pick = randomInt(0, free.slots.length - 1);
+const [slot, laterSlot] = [free.slots[pick], free.slots[pick + 1]];
+console.log(`      ${free.slots.length} free slots, for example ${slot.localStart} (${free.timeZone})`);
+const booking = { patientId, providerId, startsAt: slot.startsAt, endsAt: slot.endsAt };
 const appointment = expect('Reception books Dr Asha', await call(reception, 'POST', '/appointments', booking), 201);
 expect('Second booking for the same time is refused', await call(reception, 'POST', '/appointments', booking), 409);
 expect('Reception checks the patient in', await call(reception, 'POST', `/appointments/${appointment.id}/status`, { status: 'checked_in' }), 200);
@@ -60,6 +66,21 @@ const invoice = expect('Billing creates an invoice', await call(billing, 'POST',
   { patientId, encounterId: visit.id, lines: [{ description: 'Consultation', quantity: 1, unitPricePaise: 50_000 }] }), 201);
 expect('Billing issues it', await call(billing, 'POST', `/invoices/${invoice.id}/issue`), 200);
 expect('Billing records a simulated payment', await call(billing, 'POST', `/invoices/${invoice.id}/payments`, { amountPaise: 50_000, reference: `DEMO-${randomUUID()}` }), 201);
+
+console.log('\nWaiting list');
+const otherId = expect('Second patient opens own account', await call(other, 'GET', '/auth/me'), 200).patientId;
+for (const status of ['waiting', 'offered']) { // clean up after an interrupted demo
+  for (const old of (await call(other, 'GET', `/waitlist?status=${status}`)).json.data) await call(other, 'DELETE', `/waitlist/${old.id}`);
+}
+const later = { patientId, providerId, startsAt: laterSlot.startsAt, endsAt: laterSlot.endsAt };
+const second = expect('Reception books the next slot', await call(reception, 'POST', '/appointments', later), 201);
+const day = laterSlot.localStart.slice(0, 10);
+const waiting = expect('Second patient joins the waiting list', await call(other, 'POST', '/waitlist', { patientId: otherId, providerId, fromDate: day, toDate: day }), 201);
+expect('First patient cancels', await call(patient, 'POST', `/appointments/${second.id}/status`, { status: 'cancelled' }), 200);
+const offers = expect('Second patient checks for offers', await call(other, 'GET', '/waitlist?status=offered'), 200);
+if (offers[0]?.id !== waiting.id) throw new Error('The freed slot was not offered');
+expect('Nobody else can take the held slot', await call(reception, 'POST', '/appointments', later), 409);
+expect('Second patient accepts the offer', await call(other, 'POST', `/waitlist/${waiting.id}/accept`), 200);
 
 console.log('\nAccess control');
 const records = `/patients/${patientId}/encounters`;

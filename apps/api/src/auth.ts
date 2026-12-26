@@ -16,7 +16,9 @@ const SESSION_SECONDS = 12 * 60 * 60; // one long shift
 const COOKIE = 'medicore_refresh';
 const MAX_LOGIN_TRIES = 10;
 
-export interface AuthDeps { pool: pg.Pool; logger: Logger; limiter: RateLimiter; jwtSecret: string; cookieSecure: boolean }
+export interface AuthDeps { pool: pg.Pool; logger: Logger; limiter: RateLimiter; jwtSecret: string; cookieSecure: boolean;
+  /** Lets the demo check in future appointments. Never on in production. */
+  allowEarlyCheckIn?: boolean }
 
 const unauthorized = () => new AppError(401, 'UNAUTHENTICATED', 'Please log in');
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');

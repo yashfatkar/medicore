@@ -79,6 +79,19 @@ export function clinicalRoutes(route: Route) {
       return ok(await one(db, `${ENCOUNTER} WHERE e.id = $1`, [id]), { entityId: id, patientId: e.patientId });
     });
 
+  // For a visit opened by mistake. Once care is recorded it must be completed instead.
+  route('post', '/encounters/:id/cancel', { action: 'encounter.cancel', roles: ['doctor'], params: idParam },
+    async ({ db, me, params: { id } }) => {
+      const e = await openEncounter(db, me, id);
+      const used = await one(db, `SELECT EXISTS (SELECT 1 FROM diagnoses WHERE encounter_id = $1)
+        OR EXISTS (SELECT 1 FROM prescriptions WHERE encounter_id = $1 AND status <> 'cancelled')
+        OR EXISTS (SELECT 1 FROM lab_orders WHERE encounter_id = $1 AND status <> 'cancelled') AS yes`, [id]);
+      if (used!.yes) throw conflict('ENCOUNTER_HAS_RECORDS', 'This visit has clinical records. Complete it instead');
+      await db.query(`UPDATE encounters SET status = 'cancelled', ended_at = now() WHERE id = $1`, [id]);
+      await db.query(`UPDATE appointments SET status = 'cancelled' WHERE id = $1`, [e.appointmentId]);
+      return ok(await one(db, `${ENCOUNTER} WHERE e.id = $1`, [id]), { entityId: id, patientId: e.patientId });
+    });
+
   route('post', '/encounters/:id/diagnoses', {
     action: 'diagnosis.create', roles: ['doctor'], params: idParam,
     body: z.strictObject({ code: text(20), description: text(500), isPrimary: z.boolean().default(false) }),
@@ -117,18 +130,20 @@ export function clinicalRoutes(route: Route) {
         [id, ...limits(query)]), query, { patientId: id });
     });
 
-  route('post', '/prescriptions/:id/cancel', { action: 'prescription.cancel', roles: ['doctor'], params: idParam },
-    async ({ db, me, params: { id } }) => {
-      const r = await one(db, 'SELECT * FROM prescriptions WHERE id = $1 AND hospital_id = $2 FOR UPDATE', [id, me.hospitalId]);
-      if (!r) throw notFound();
-      await requirePatientAccess(db, me, r.patientId, 'clinical');
-      if (r.prescribedBy !== me.staffId) {
-        throw new Denied(403, 'NOT_YOUR_PRESCRIPTION', 'Only the prescribing doctor can cancel it', 'not_prescriber', { entityId: id, patientId: r.patientId });
-      }
-      if (r.status !== 'active') throw conflict('INVALID_TRANSITION', `Cannot cancel a ${r.status} prescription`);
-      await db.query(`UPDATE prescriptions SET status = 'cancelled' WHERE id = $1`, [id]);
-      return ok(await one(db, `${PRESCRIPTIONS} WHERE r.id = $1`, [id]), { entityId: id, patientId: r.patientId });
-    });
+  for (const [verb, status] of [['cancel', 'cancelled'], ['complete', 'completed']] as const) {
+    route('post', `/prescriptions/:id/${verb}`, { action: `prescription.${verb}`, roles: ['doctor'], params: idParam },
+      async ({ db, me, params: { id } }) => {
+        const r = await one(db, 'SELECT * FROM prescriptions WHERE id = $1 AND hospital_id = $2 FOR UPDATE', [id, me.hospitalId]);
+        if (!r) throw notFound();
+        await requirePatientAccess(db, me, r.patientId, 'clinical');
+        if (r.prescribedBy !== me.staffId) {
+          throw new Denied(403, 'NOT_YOUR_PRESCRIPTION', 'Only the prescribing doctor can change it', 'not_prescriber', { entityId: id, patientId: r.patientId });
+        }
+        if (r.status !== 'active') throw conflict('INVALID_TRANSITION', `Cannot ${verb} a ${r.status} prescription`);
+        await db.query('UPDATE prescriptions SET status = $2 WHERE id = $1', [id, status]);
+        return ok(await one(db, `${PRESCRIPTIONS} WHERE r.id = $1`, [id]), { entityId: id, patientId: r.patientId });
+      });
+  }
 
   // ---- lab ----
   route('post', '/encounters/:id/lab-orders', {
@@ -166,6 +181,17 @@ export function clinicalRoutes(route: Route) {
       const o = await labOrder(db, me, id);
       if (o.status !== 'ordered') throw conflict('INVALID_TRANSITION', `Cannot collect a sample for a ${o.status} order`);
       await db.query(`UPDATE lab_orders SET status = 'collected', collected_at = now() WHERE id = $1`, [id]);
+      return ok(await one(db, `${LAB_ORDERS} WHERE o.id = $1`, [id]), { entityId: id, patientId: o.patientId });
+    });
+
+  route('post', '/lab-orders/:id/cancel', { action: 'lab_order.cancel', roles: ['doctor'], params: idParam },
+    async ({ db, me, params: { id } }) => {
+      const o = await labOrder(db, me, id);
+      if (o.orderedBy !== me.staffId) {
+        throw new Denied(403, 'NOT_YOUR_ORDER', 'Only the ordering doctor can cancel it', 'not_ordering_doctor', { entityId: id, patientId: o.patientId });
+      }
+      if (o.status !== 'ordered' && o.status !== 'collected') throw conflict('INVALID_TRANSITION', `Cannot cancel a ${o.status} order`);
+      await db.query(`UPDATE lab_orders SET status = 'cancelled' WHERE id = $1`, [id]);
       return ok(await one(db, `${LAB_ORDERS} WHERE o.id = $1`, [id]), { entityId: id, patientId: o.patientId });
     });
 

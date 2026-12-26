@@ -6,6 +6,7 @@ import { appointmentRoutes } from './modules/appointments.js';
 import { billingRoutes } from './modules/billing.js';
 import { clinicalRoutes } from './modules/clinical.js';
 import { peopleRoutes } from './modules/people.js';
+import { schedulingRoutes } from './modules/scheduling.js';
 
 /** Everything under /api/v1. */
 export function createApi(deps: AuthDeps) {
@@ -23,7 +24,8 @@ export function createApi(deps: AuthDeps) {
     return { status: 204, body: null };
   });
   peopleRoutes(route);
-  appointmentRoutes(route);
+  schedulingRoutes(route);
+  appointmentRoutes(route, deps.allowEarlyCheckIn);
   clinicalRoutes(route);
   billingRoutes(route);
 
