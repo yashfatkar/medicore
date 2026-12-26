@@ -17,6 +17,7 @@ import { MAX_ATTEMPTS } from '../src/outbox.js';
 import { memoryLimiter } from '../src/rate-limit.js';
 import { createSandbox } from '../src/sandbox/app.js';
 import { sign } from '../src/webhooks.js';
+import { contract } from './contract.js';
 import { appUrl, DEMO_PASSWORD, ownerUrl, rebuildDatabase } from './setup.js';
 
 const blr = (s: string) => seedId(`BLR:${s}`);
@@ -60,8 +61,8 @@ beforeAll(async () => {
   sandbox = createSandbox({ key });
   server = await new Promise<Server>((r) => { const s = sandbox.app.listen(0, '127.0.0.1', () => r(s)); });
   partner = { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, key, timeoutMs: 400 };
-  app = createApp({ logger, checks: {}, api: createApi({ ...base, partner, webhookSecret }) });
-  offApp = createApp({ logger, checks: {}, api: createApi(base) });
+  app = createApp({ logger, checks: {}, api: createApi({ observe: contract, ...base, partner, webhookSecret }) });
+  offApp = createApp({ logger, checks: {}, api: createApi({ observe: contract, ...base }) });
 });
 afterAll(async () => { server?.close(); await pool?.end(); await owner?.end(); });
 beforeEach(async () => {

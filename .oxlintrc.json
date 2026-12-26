@@ -1,0 +1,34 @@
+{
+  "$schema": "./apps/api/node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "node", "react", "jsx-a11y", "nextjs"],
+  "categories": { "correctness": "error", "suspicious": "error" },
+  "rules": {
+    "typescript/no-explicit-any": "off",
+    "typescript/no-floating-promises": "error",
+    "no-eval": "error",
+    "no-new-func": "error",
+    "react/no-danger": "error",
+    "react/react-in-jsx-scope": "off",
+    "import/no-named-as-default-member": "off",
+    "import/no-unassigned-import": "off",
+    "unicorn/consistent-function-scoping": "off",
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off",
+    "unicorn/require-module-specifiers": "off",
+    "typescript/no-useless-empty-export": "off",
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "jsx-a11y/no-autofocus": "off",
+    "promise/always-return": "off",
+    // Express 5 passes errors of async handlers on by itself.
+    "oxc/no-async-endpoint-handlers": "off",
+    // Wrong alarms: the body is undefined for GET; a signal handler changes the loop variable.
+    "unicorn/no-invalid-fetch-options": "off",
+    "no-unmodified-loop-condition": "off",
+    // Two places need this on purpose: the session starts after the page, and "now" decides which buttons show.
+    "react/set-state-in-effect": "off",
+    "react/purity": "off",
+    "no-underscore-dangle": "off",
+    "unicorn/no-array-fill-with-reference-type": "off"
+  },
+  "ignorePatterns": ["**/dist", "**/.next", "**/coverage", "docs/generated"]
+}

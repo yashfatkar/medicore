@@ -1,0 +1,2988 @@
+{
+  "info": {
+    "name": "MediCore API",
+    "description": "Set the variables \"email\" and \"password\" (your DEMO_PASSWORD) first, then run Login > Log in. Do not share a collection with your password in it.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/api/v1"
+    },
+    {
+      "key": "email",
+      "value": "patient1@blr.example.test"
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "patientId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Login",
+      "item": [
+        {
+          "name": "Log in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.data) pm.collectionVariables.set(\"accessToken\", r.data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "At most 10 failed attempts in 15 minutes for each email and address.",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get a new access token",
+          "request": {
+            "method": "POST",
+            "description": "Uses the cookie. Each refresh token works once; using one twice ends the session.",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ],
+              "query": [],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Who am I?",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.data && r.data.patientId) pm.collectionVariables.set(\"patientId\", r.data.patientId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "description": "**Who:** Every logged-in person\n\n**Audit entry:** `auth.me`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ],
+              "query": [],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Log out",
+          "request": {
+            "method": "POST",
+            "description": "Ends the session and all its tokens.\n\n**Who:** Every logged-in person\n\n**Audit entry:** `auth.logout`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ],
+              "query": [],
+              "variable": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Patients",
+      "item": [
+        {
+          "name": "Register a patient",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** receptionist\n\n**Audit entry:** `patient.create`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Test Patient Four\",\n  \"dateOfBirth\": \"1990-05-04\",\n  \"sex\": \"female\",\n  \"phone\": \"+91 90000 00000\",\n  \"treatmentConsent\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Find patients",
+          "request": {
+            "method": "GET",
+            "description": "Doctors and nurses find only patients in their care.\n\n**Who:** receptionist, billing_officer, doctor, nurse\n\n**Audit entry:** `patient.list`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Read a patient",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** patient, receptionist, billing_officer, doctor, nurse\n\n**Audit entry:** `patient.read`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Correct a name or phone number",
+          "request": {
+            "method": "PATCH",
+            "description": "**Who:** receptionist\n\n**Audit entry:** `patient.update`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patients/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"+91 90000 00001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consent",
+      "item": [
+        {
+          "name": "List consents",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** patient, receptionist\n\n**Audit entry:** `consent.list`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients/:id/consents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                ":id",
+                "consents"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Give consent",
+          "request": {
+            "method": "PUT",
+            "description": "Without `expiresAt` it is valid until it is withdrawn.\n\n**Who:** patient, receptionist\n\n**Audit entry:** `consent.grant`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patients/:id/consents/:scope",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                ":id",
+                "consents",
+                ":scope"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                },
+                {
+                  "key": "scope",
+                  "value": "treatment",
+                  "description": ""
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expiresAt\": \"2030-12-31T00:00:00+05:30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Withdraw consent",
+          "request": {
+            "method": "DELETE",
+            "description": "Works at once: the next request that needs the consent is refused.\n\n**Who:** patient, receptionist\n\n**Audit entry:** `consent.revoke`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients/:id/consents/:scope",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                ":id",
+                "consents",
+                ":scope"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                },
+                {
+                  "key": "scope",
+                  "value": "treatment",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff",
+      "item": [
+        {
+          "name": "List departments",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** Every logged-in person\n\n**Audit entry:** `department.list`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/departments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "departments"
+              ],
+              "query": [],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Add a department",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** administrator\n\n**Audit entry:** `department.create`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/departments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "departments"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Orthopaedics\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List staff",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** administrator\n\n**Audit entry:** `staff.list`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/staff",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "staff"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Add a staff member",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** administrator\n\n**Audit entry:** `staff.create`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/staff",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "staff"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new.nurse@blr.example.test\",\n  \"password\": \"choose-a-long-one\",\n  \"fullName\": \"New Nurse Demo\",\n  \"role\": \"nurse\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Switch an account on or off",
+          "request": {
+            "method": "PATCH",
+            "description": "Switching off ends all sessions at once.\n\n**Who:** administrator\n\n**Audit entry:** `staff.update`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/staff/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "staff",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Doctors",
+      "item": [
+        {
+          "name": "List doctors",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** Every logged-in person\n\n**Audit entry:** `provider.list`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/providers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "providers"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "departmentId",
+                  "value": "",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Read working hours",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** Every logged-in person\n\n**Audit entry:** `schedule.read`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/providers/:id/schedule",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "providers",
+                ":id",
+                "schedule"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Replace working hours",
+          "request": {
+            "method": "PUT",
+            "description": "**Who:** administrator\n\n**Audit entry:** `schedule.replace`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/providers/:id/schedule",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "providers",
+                ":id",
+                "schedule"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hours\": [\n    {\n      \"weekday\": 1,\n      \"starts\": \"09:00\",\n      \"ends\": \"17:00\",\n      \"slotMinutes\": 30\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Find free times",
+          "request": {
+            "method": "GET",
+            "description": "Days are the local days of the hospital. Leave, bookings and past times are left out.\n\n**Who:** Every logged-in person\n\n**Audit entry:** `availability.read`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/providers/:id/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "providers",
+                ":id",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01",
+                  "disabled": false
+                },
+                {
+                  "key": "days",
+                  "value": "7",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List leave",
+          "request": {
+            "method": "GET",
+            "description": "Reception sees the dates without the reason.\n\n**Who:** administrator, receptionist\n\n**Audit entry:** `time_off.list`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/providers/:id/time-off",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "providers",
+                ":id",
+                "time-off"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add leave",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** administrator\n\n**Audit entry:** `time_off.create`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/providers/:id/time-off",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "providers",
+                ":id",
+                "time-off"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startsAt\": \"2030-01-07T00:00:00+05:30\",\n  \"endsAt\": \"2030-01-09T00:00:00+05:30\",\n  \"reason\": \"Training\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Remove leave",
+          "request": {
+            "method": "DELETE",
+            "description": "**Who:** administrator\n\n**Audit entry:** `time_off.delete`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/time-off/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "time-off",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Audit",
+      "item": [
+        {
+          "name": "Read the audit log",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** administrator\n\n**Audit entry:** `audit.list`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/audit-logs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "patientId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "outcome",
+                  "value": "",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Waiting list",
+      "item": [
+        {
+          "name": "Join the waiting list",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** patient, receptionist\n\n**Audit entry:** `waitlist.join`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/waitlist",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "waitlist"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"9b2f6c1e-3d4a-4c5b-8e6f-1a2b3c4d5e6f\",\n  \"providerId\": \"1c7d8e9f-2a3b-4c4d-8e5f-6a7b8c9d0e1f\",\n  \"fromDate\": \"2030-01-07\",\n  \"toDate\": \"2030-01-11\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List entries",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** patient, receptionist\n\n**Audit entry:** `waitlist.list`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/waitlist",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "waitlist"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Accept an offered time",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** patient, receptionist\n\n**Audit entry:** `waitlist.accept`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/waitlist/:id/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "waitlist",
+                ":id",
+                "accept"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Decline an offered time",
+          "request": {
+            "method": "POST",
+            "description": "The place in the queue is kept.\n\n**Who:** patient, receptionist\n\n**Audit entry:** `waitlist.decline`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/waitlist/:id/decline",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "waitlist",
+                ":id",
+                "decline"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Leave the waiting list",
+          "request": {
+            "method": "DELETE",
+            "description": "**Who:** patient, receptionist\n\n**Audit entry:** `waitlist.leave`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/waitlist/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "waitlist",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Appointments",
+      "item": [
+        {
+          "name": "Book an appointment",
+          "request": {
+            "method": "POST",
+            "description": "Two bookings for the same time can never both succeed; the database prevents it.\n\n**Who:** receptionist, patient\n\n**Audit entry:** `appointment.create`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"9b2f6c1e-3d4a-4c5b-8e6f-1a2b3c4d5e6f\",\n  \"providerId\": \"1c7d8e9f-2a3b-4c4d-8e5f-6a7b8c9d0e1f\",\n  \"startsAt\": \"2030-01-07T10:00:00+05:30\",\n  \"endsAt\": \"2030-01-07T10:30:00+05:30\",\n  \"reason\": \"Check-up\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List appointments",
+          "request": {
+            "method": "GET",
+            "description": "Everybody sees only the appointments that they may see.\n\n**Who:** patient, receptionist, doctor, nurse\n\n**Audit entry:** `appointment.list`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "providerId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "patientId",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Read an appointment",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** patient, receptionist, doctor, nurse\n\n**Audit entry:** `appointment.read`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/appointments/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Check in, cancel, or mark as missed",
+          "request": {
+            "method": "POST",
+            "description": "Check in: reception, nurse. Cancel: reception, patient. Missed: reception. A cancelled time is offered to the waiting list.\n\n**Who:** patient, receptionist, nurse\n\n**Audit entry:** `appointment.status`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/appointments/:id/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments",
+                ":id",
+                "status"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"checked_in\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Move an appointment",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** patient, receptionist\n\n**Audit entry:** `appointment.reschedule`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/appointments/:id/reschedule",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments",
+                ":id",
+                "reschedule"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startsAt\": \"2030-01-07T10:00:00+05:30\",\n  \"endsAt\": \"2030-01-07T10:30:00+05:30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Visits",
+      "item": [
+        {
+          "name": "Start a visit",
+          "request": {
+            "method": "POST",
+            "description": "The appointment must be checked in.\n\n**Who:** doctor\n\n**Audit entry:** `encounter.start`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/encounters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encounters"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointmentId\": \"5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Read a visit",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** patient, doctor, nurse\n\n**Audit entry:** `encounter.read`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/encounters/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encounters",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Write notes",
+          "request": {
+            "method": "PATCH",
+            "description": "**Who:** doctor\n\n**Audit entry:** `encounter.update`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/encounters/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encounters",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Synthetic note\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List visits of a patient",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** patient, doctor, nurse\n\n**Audit entry:** `encounter.list`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients/:id/encounters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                ":id",
+                "encounters"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Complete a visit",
+          "request": {
+            "method": "POST",
+            "description": "A completed visit cannot be changed.\n\n**Who:** doctor\n\n**Audit entry:** `encounter.complete`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/encounters/:id/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encounters",
+                ":id",
+                "complete"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cancel a visit without records",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** doctor\n\n**Audit entry:** `encounter.cancel`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/encounters/:id/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encounters",
+                ":id",
+                "cancel"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add a diagnosis",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** doctor\n\n**Audit entry:** `diagnosis.create`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/encounters/:id/diagnoses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encounters",
+                ":id",
+                "diagnoses"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"DEMO-01\",\n  \"description\": \"Demo diagnosis\",\n  \"isPrimary\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prescriptions",
+      "item": [
+        {
+          "name": "Prescribe",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** doctor\n\n**Audit entry:** `prescription.create`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/encounters/:id/prescriptions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encounters",
+                ":id",
+                "prescriptions"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"medication\": \"Demo Medicine A\",\n      \"dose\": \"1 tablet\",\n      \"frequency\": \"once daily\",\n      \"durationDays\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List prescriptions of a patient",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** patient, doctor, nurse\n\n**Audit entry:** `prescription.list`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients/:id/prescriptions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                ":id",
+                "prescriptions"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cancel a prescription",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** doctor\n\n**Audit entry:** `prescription.cancel`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/prescriptions/:id/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prescriptions",
+                ":id",
+                "cancel"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Complete a prescription",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** doctor\n\n**Audit entry:** `prescription.complete`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/prescriptions/:id/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prescriptions",
+                ":id",
+                "complete"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lab",
+      "item": [
+        {
+          "name": "Order a test",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** doctor\n\n**Audit entry:** `lab_order.create`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/encounters/:id/lab-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "encounters",
+                ":id",
+                "lab-orders"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"testCode\": \"DEMO-GLU\",\n  \"testName\": \"Demo glucose\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Work list of the lab",
+          "request": {
+            "method": "GET",
+            "description": "Orders of patients without treatment consent are left out.\n\n**Who:** lab_technician\n\n**Audit entry:** `lab_order.queue`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/lab-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lab-orders"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "ordered",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "List lab work of a patient",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** patient, doctor, nurse, lab_technician\n\n**Audit entry:** `lab_order.list`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients/:id/lab-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                ":id",
+                "lab-orders"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Record that the sample was taken",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** lab_technician\n\n**Audit entry:** `lab_order.collect`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/lab-orders/:id/collect",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lab-orders",
+                ":id",
+                "collect"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cancel an order",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** doctor\n\n**Audit entry:** `lab_order.cancel`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/lab-orders/:id/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lab-orders",
+                ":id",
+                "cancel"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Record a result, or correct one",
+          "request": {
+            "method": "POST",
+            "description": "`labelMrn` is the patient number read from the sample. A result is never changed: send `correctsId` to replace it with a new one.\n\n**Who:** lab_technician\n\n**Audit entry:** `lab_result.create`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/lab-orders/:id/results",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lab-orders",
+                ":id",
+                "results"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"labelMrn\": \"BLR-0001\",\n  \"valueNumeric\": 95,\n  \"unit\": \"mg/dL\",\n  \"referenceLow\": 70,\n  \"referenceHigh\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Billing",
+      "item": [
+        {
+          "name": "Create an invoice",
+          "request": {
+            "method": "POST",
+            "description": "Money is in paise: 50000 is ₹500.\n\n**Who:** billing_officer\n\n**Audit entry:** `invoice.create`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/invoices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invoices"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"9b2f6c1e-3d4a-4c5b-8e6f-1a2b3c4d5e6f\",\n  \"lines\": [\n    {\n      \"description\": \"Consultation\",\n      \"quantity\": 1,\n      \"unitPricePaise\": 50000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Read an invoice",
+          "request": {
+            "method": "GET",
+            "description": "Patients cannot see drafts.\n\n**Who:** patient, billing_officer\n\n**Audit entry:** `invoice.read`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/invoices/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invoices",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List invoices of a patient",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** patient, billing_officer\n\n**Audit entry:** `invoice.list`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients/:id/invoices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                ":id",
+                "invoices"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Issue an invoice",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** billing_officer\n\n**Audit entry:** `invoice.issue`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/invoices/:id/issue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invoices",
+                ":id",
+                "issue"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Record a payment",
+          "request": {
+            "method": "POST",
+            "description": "Simulated. No real money moves.\n\n**Who:** billing_officer\n\n**Audit entry:** `payment.create`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/invoices/:id/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invoices",
+                ":id",
+                "payments"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amountPaise\": 50000,\n  \"reference\": \"DEMO-RECEIPT-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Use of the doctors’ time",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** administrator\n\n**Audit entry:** `report.utilization`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/utilization",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "utilization"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01",
+                  "disabled": false
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-25",
+                  "disabled": false
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Waiting times",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** administrator\n\n**Audit entry:** `report.wait_times`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/wait-times",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "wait-times"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01",
+                  "disabled": false
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-25",
+                  "disabled": false
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Time until lab results",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** administrator\n\n**Audit entry:** `report.lab_turnaround`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/lab-turnaround",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "lab-turnaround"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01",
+                  "disabled": false
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-25",
+                  "disabled": false
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Age and sex of patients",
+          "request": {
+            "method": "GET",
+            "description": "Small groups are hidden, so nobody can be recognised.\n\n**Who:** administrator\n\n**Audit entry:** `report.population`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/population",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "population"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01",
+                  "disabled": false
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-25",
+                  "disabled": false
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Check a CSV file",
+          "request": {
+            "method": "POST",
+            "description": "Up to 2 MB. Nothing is saved. Problems name the row and the reason, never the content.\n\n**Who:** administrator, lab_technician\n\n**Audit entry:** `report.file_check`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/csv"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports/file-check/:kind",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "file-check",
+                ":kind"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "kind",
+                  "value": "labs",
+                  "description": ""
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assistant",
+      "item": [
+        {
+          "name": "Ask about hospital rules",
+          "request": {
+            "method": "POST",
+            "description": "Answers only from approved documents that your role may read, and always with the source. Not for emergencies or medical advice. Question and answer are not stored.\n\n**Who:** Every logged-in person\n\n**Audit entry:** `assistant.ask`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/assistant/questions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assistant",
+                "questions"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"When can visitors come?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prepare an overview of a record",
+          "request": {
+            "method": "POST",
+            "description": "Needs the patient’s consent for AI. Every sentence names the facts behind it.\n\n**Who:** doctor, nurse\n\n**Audit entry:** `assistant.overview`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients/:id/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                ":id",
+                "overview"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Say whether an answer was right",
+          "request": {
+            "method": "PUT",
+            "description": "**Who:** Every logged-in person\n\n**Audit entry:** `assistant.feedback`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/assistant/runs/:id/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assistant",
+                "runs",
+                ":id",
+                "feedback"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"helpful\": false,\n  \"comment\": \"Old times\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List approved documents",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** administrator\n\n**Audit entry:** `document.list`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "approved",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Approve a document",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** administrator\n\n**Audit entry:** `document.approve`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Umbrellas\",\n  \"source\": \"Notice N-1\",\n  \"audience\": [\n    \"patient\"\n  ],\n  \"body\": \"# Umbrellas\\n\\nUmbrellas are kept at reception for 30 days.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Read a document",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** administrator\n\n**Audit entry:** `document.read`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/documents/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Change a document",
+          "request": {
+            "method": "PUT",
+            "description": "A new version hides the old passages at once.\n\n**Who:** administrator\n\n**Audit entry:** `document.change`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Umbrellas\",\n  \"source\": \"Notice N-2\",\n  \"audience\": [\n    \"patient\"\n  ],\n  \"body\": \"# Umbrellas\\n\\nUmbrellas are kept at reception for 10 days.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Withdraw a document",
+          "request": {
+            "method": "POST",
+            "description": "Deletes its passages and vectors.\n\n**Who:** administrator\n\n**Audit entry:** `document.withdraw`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/documents/:id/withdraw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                ":id",
+                "withdraw"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Settings, use and complaints",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** administrator\n\n**Audit entry:** `ai.status`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ai/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ai",
+                "status"
+              ],
+              "query": [],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Switch off, choose a prompt version, set the limit",
+          "request": {
+            "method": "PATCH",
+            "description": "`null` for a prompt means the approved version.\n\n**Who:** administrator\n\n**Audit entry:** `ai.settings`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ai/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ai",
+                "settings"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Appointment helper",
+      "item": [
+        {
+          "name": "Ask the helper",
+          "request": {
+            "method": "POST",
+            "description": "The helper plans and prepares a change. It never carries it out. Reception must send `patientId`.\n\n**Who:** patient, receptionist\n\n**Audit entry:** `agent.start`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/agent/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "agent",
+                "runs"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"request\": \"Book Dr Asha next week in the morning\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Answer the helper, or go on after a stop",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** patient, receptionist\n\n**Audit entry:** `agent.continue`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/agent/runs/:id/continue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "agent",
+                "runs",
+                ":id",
+                "continue"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Another time please\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Read your latest request",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** patient, receptionist\n\n**Audit entry:** `agent.read`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/agent/runs/latest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "agent",
+                "runs",
+                "latest"
+              ],
+              "query": [
+                {
+                  "key": "patientId",
+                  "value": "",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Read a request",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** patient, receptionist\n\n**Audit entry:** `agent.read`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/agent/runs/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "agent",
+                "runs",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Approve the proposal",
+          "request": {
+            "method": "POST",
+            "description": "**The human approval.** Only the person who asked can do it. Repeating it changes nothing twice. If the time was taken meanwhile, the answer is `needs_input` and nothing was changed.\n\n**Who:** patient, receptionist\n\n**Audit entry:** `agent.approve`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/agent/runs/:id/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "agent",
+                "runs",
+                ":id",
+                "approve"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Undo an approved change",
+          "request": {
+            "method": "POST",
+            "description": "Possible for 15 minutes, except for a cancellation.\n\n**Who:** patient, receptionist\n\n**Audit entry:** `agent.undo`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/agent/runs/:id/undo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "agent",
+                "runs",
+                ":id",
+                "undo"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Stop a request",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** patient, receptionist\n\n**Audit entry:** `agent.cancel`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/agent/runs/:id/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "agent",
+                "runs",
+                ":id",
+                "cancel"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "MCP for other AI programs",
+          "request": {
+            "method": "POST",
+            "description": "Model Context Protocol, Streamable HTTP without sessions (JSON-RPC 2.0). `tools/list` shows the tools of your role; `docs/agent-tools.json` has all of them. Tools that change something only create a proposal.\n\n**Who:** Every logged-in person, with the tools of the role",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/mcp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "mcp"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/list\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "FHIR exchange",
+      "item": [
+        {
+          "name": "Send records to the other hospital",
+          "request": {
+            "method": "POST",
+            "description": "Sends Patient, Appointment, Encounter and Observation as a FHIR R4 bundle. The worker delivers it and tries again after a failure.\n\n**Who:** doctor\n\n**Audit entry:** `exchange.request`",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patients/:id/exchanges",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                ":id",
+                "exchanges"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Second opinion\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List what was sent",
+          "request": {
+            "method": "GET",
+            "description": "**Who:** patient, doctor, nurse\n\n**Audit entry:** `exchange.list`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients/:id/exchanges",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                ":id",
+                "exchanges"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Read results of the other hospital",
+          "request": {
+            "method": "GET",
+            "description": "Reads FHIR Observations. They are shown and not saved.\n\n**Who:** doctor, nurse\n\n**Audit entry:** `exchange.read_outside`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients/:id/outside-results",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                ":id",
+                "outside-results"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Messages",
+      "item": [
+        {
+          "name": "List messages",
+          "request": {
+            "method": "GET",
+            "description": "Without names, addresses or text.\n\n**Who:** administrator\n\n**Audit entry:** `message.list`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Send a failed message again",
+          "request": {
+            "method": "POST",
+            "description": "**Who:** administrator\n\n**Audit entry:** `message.retry`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/messages/:id/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "messages",
+                ":id",
+                "retry"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{patientId}}",
+                  "description": "Replace with the id that you need"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delivery report of the message provider",
+          "request": {
+            "method": "POST",
+            "description": "Signed with HMAC-SHA256 over `<time>.<body>`. Reports older than 5 minutes are refused.",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Signature",
+                "value": "t=1800000000,v1=<64 hex characters>"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks",
+                "messages"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

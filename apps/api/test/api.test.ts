@@ -12,6 +12,7 @@ import { createApp } from '../src/app.js';
 import { seedId } from '../src/db/seed.js';
 import { memoryLimiter } from '../src/rate-limit.js';
 import { expireOffers, freeSlots } from '../src/scheduling.js';
+import { contract } from './contract.js';
 import { appUrl, DEMO_PASSWORD, ownerUrl, rebuildDatabase } from './setup.js';
 
 const jwtSecret = 'test-secret-test-secret-test-secret';
@@ -76,7 +77,7 @@ beforeAll(async () => {
   await new Promise<void>((r) => fakePython.listen(0, '127.0.0.1', r));
   const port = (fakePython.address() as { port: number }).port;
   analytics = createAnalytics({ url: `http://127.0.0.1:${port}`, key: 'k'.repeat(32), logger, timeoutMs: 300 });
-  app = createApp({ logger, checks: {}, api: createApi({ analytics, ai: createAi({ logger }), pool, logger, limiter: memoryLimiter(), jwtSecret, cookieSecure: true, allowEarlyCheckIn: true }) });
+  app = createApp({ logger, checks: {}, api: createApi({ observe: contract, analytics, ai: createAi({ logger }), pool, logger, limiter: memoryLimiter(), jwtSecret, cookieSecure: true, allowEarlyCheckIn: true }) });
 });
 afterAll(async () => { fakePython?.close(); await pool?.end(); await owner?.end(); });
 
@@ -370,7 +371,7 @@ describe('availability and leave', () => {
 
   it('opens check-in only on the day, and no-show only after the start', async () => {
     const logger = pino({ level: 'silent' });
-    const strict = createApp({ logger, checks: {}, api: createApi({ analytics, ai: createAi({ logger }), pool, logger, limiter: memoryLimiter(), jwtSecret, cookieSecure: true }) });
+    const strict = createApp({ logger, checks: {}, api: createApi({ observe: contract, analytics, ai: createAi({ logger }), pool, logger, limiter: memoryLimiter(), jwtSecret, cookieSecure: true }) });
     const id = await book();
     await as('reception.rohan', 'get', '/auth/me');
     for (const status of ['checked_in', 'no_show']) {

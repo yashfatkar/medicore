@@ -23,6 +23,8 @@ export interface AuthDeps { pool: pg.Pool; logger: Logger; limiter: RateLimiter;
 const unauthorized = () => new AppError(401, 'UNAUTHENTICATED', 'Please log in');
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
 
+export const credentials = z.strictObject({ email: z.string().trim().toLowerCase().pipe(z.email()), password: z.string().min(1).max(200) });
+
 export function createAuth({ pool, logger, limiter, jwtSecret, cookieSecure }: AuthDeps) {
   const secret = new TextEncoder().encode(jwtSecret);
   const cookie: CookieOptions = { httpOnly: true, sameSite: 'strict', secure: cookieSecure, path: '/api/v1/auth' };
@@ -60,9 +62,7 @@ export function createAuth({ pool, logger, limiter, jwtSecret, cookieSecure }: A
   const router = Router();
 
   router.post('/auth/login', async (req, res) => {
-    const { email, password } = parse(z.strictObject({
-      email: z.string().trim().toLowerCase().pipe(z.email()), password: z.string().min(1).max(200),
-    }), req.body ?? {});
+    const { email, password } = parse(credentials, req.body ?? {});
     const key = `login:${email}:${req.ip}`;
     if (await limiter.hit(key, 15 * 60) > MAX_LOGIN_TRIES) {
       res.setHeader('retry-after', '900');

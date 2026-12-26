@@ -8,7 +8,7 @@ import { useAction, useApi } from '@/lib/data';
 import { ROLES } from '@/lib/roles';
 import { useMe } from '@/lib/session';
 import type { One, Page, Role, Staff } from '@/lib/types';
-import { Button, ConfirmButton, Dialog, Input, Load, PageHead, Pager, Problem, Select, useNotice } from './ui';
+import { Button, ConfirmButton, Dialog, Input, Load, PageHead, Pager, Problem, Select, Wide, useNotice } from './ui';
 
 export function StaffList() {
   const me = useMe();
@@ -23,14 +23,14 @@ export function StaffList() {
       <PageHead title="Staff"><Button onClick={() => setOpen('department')}>Add department</Button><Button kind="main" onClick={() => setOpen('staff')}>Add staff member</Button></PageHead>
       <Problem error={change.error} />
       <Load from={list}>{(l) => <>
-        <div className="overflow-x-auto"><table className="table">
+        <Wide label="Staff table"><table className="table">
           <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Department</th><th scope="col">Account</th></tr></thead>
           <tbody>{l.data.map((s) => (
             <tr key={s.id}><td><strong>{s.fullName}</strong><br /><span className="text-sm text-quiet">{s.email}</span></td><td>{s.roles.map((r) => ROLES[r].label).join(', ')}</td><td>{s.department ?? 'None'}</td>
               <td>{s.id === me.staffId ? 'This is you' : s.isActive
                 ? <ConfirmButton question={`Close the account of ${s.fullName}?`} confirm="Yes, close it" busy={change.isPending} onConfirm={() => change.mutate({ id: s.id, isActive: false })}>Close account</ConfirmButton>
                 : <div className="space-y-1"><p className="font-semibold text-stop">Closed</p><Button busy={change.isPending} onClick={() => change.mutate({ id: s.id, isActive: true })}>Open again</Button></div>}</td></tr>))}</tbody>
-        </table></div>
+        </table></Wide>
         <Pager page={page} info={l.page} onChange={setPage} />
       </>}</Load>
       {open === 'staff' && <AddStaff onClose={() => setOpen(null)} />}

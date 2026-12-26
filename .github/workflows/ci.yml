@@ -1,0 +1,178 @@
+name: CI
+
+on:
+  pull_request:
+  push: { branches: [main] }
+  workflow_dispatch:
+  workflow_call:
+
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: "${{ github.event_name == 'pull_request' }}" }
+env: { FORCE_COLOR: "0" }
+
+# "bash" stops when a command before a pipe fails. The default shell would hide that, and a gate would never close.
+defaults: { run: { shell: bash } }
+
+jobs:
+  checks:
+    name: Static checks and secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm, cache-dependency-path: "apps/*/package-lock.json" }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13" }
+      - name: No secret in any commit
+        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --no-banner
+      - name: Install
+        run: |
+          for app in api web e2e; do npm ci --prefix "apps/$app" --no-audit --no-fund; done
+          pip install --quiet ruff==0.17.8 pip-audit==2.10.1 actionlint-py==1.7.12.25
+      - name: Types
+        run: for app in api web e2e; do (cd "apps/$app" && npx tsc --noEmit); done
+      - name: Code rules (TypeScript, accessibility, security)
+        run: apps/api/node_modules/.bin/oxlint --deny-warnings
+      - name: Code rules (Python, security)
+        run: ruff check apps/ai apps/analytics
+      - name: Pipeline and Compose files
+        run: |
+          actionlint
+          bash scripts/new-env.sh && docker compose --profile tools --profile ollama config --quiet
+      - name: Documentation is up to date
+        run: npm run --prefix apps/api docs:check
+      - name: Known security problems in packages
+        run: |
+          for app in api web; do npm audit --prefix "apps/$app" --omit=dev --audit-level=high; done
+          for app in ai analytics; do pip-audit --progress-spinner off -r "apps/$app/requirements.txt"; done
+
+  api:
+    name: API tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: medicore_owner, POSTGRES_PASSWORD: only-in-this-job, POSTGRES_DB: medicore }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U medicore_owner -d medicore" --health-interval 3s --health-retries 20
+    env:
+      TEST_OWNER_DATABASE_URL: postgres://medicore_owner:only-in-this-job@localhost:5432/medicore_test
+      OWNER_DATABASE_URL: postgres://medicore_owner:only-in-this-job@localhost:5432/medicore
+      APP_DB_PASSWORD: also-only-in-this-job
+      DEMO_PASSWORD: demo-only-in-this-job
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/api/package-lock.json }
+      - run: npm ci --prefix apps/api --no-audit --no-fund
+      - name: Tests with coverage (privacy, workflow, agent, contract)
+        working-directory: apps/api
+        run: npx vitest run --coverage --reporter=default --reporter=junit --outputFile.junit=coverage/junit.xml
+      - name: Upgrade of an older database
+        env: { BASE: "${{ github.event.pull_request.base.sha || github.event.before || 'HEAD~1' }}" }
+        run: |
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=HEAD~1
+          bash scripts/check-migrations.sh "$BASE" | tee apps/api/coverage/upgrade.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: api-tests, path: apps/api/coverage, retention-days: 30 }
+
+  web:
+    name: Web tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci --prefix apps/web --no-audit --no-fund
+      - working-directory: apps/web
+        run: npx vitest run --coverage --reporter=default --reporter=junit --outputFile.junit=coverage/junit.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: web-tests, path: apps/web/coverage, retention-days: 30 }
+
+  python:
+    name: Python tests (${{ matrix.app }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy: { fail-fast: false, matrix: { include: [{ app: ai, code: ai }, { app: analytics, code: app }] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: "apps/${{ matrix.app }}/requirements*.txt" }
+      - working-directory: apps/${{ matrix.app }}
+        run: |
+          pip install --quiet -r requirements-dev.txt
+          pytest -q --cov=${{ matrix.code }} --cov-report=term --cov-report=html:coverage --cov-fail-under=90 --junitxml=coverage/junit.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: "python-tests-${{ matrix.app }}", path: "apps/${{ matrix.app }}/coverage", retention-days: 30 }
+
+  system:
+    name: Whole system, AI gates and browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Build and start all containers
+        run: |
+          mkdir evidence && bash scripts/new-env.sh
+          docker compose up -d --build --wait --wait-timeout 300
+          docker compose run --rm seed
+          docker compose run --rm seed-history
+          docker compose run --rm seed-knowledge
+      - name: A full patient visit
+        run: docker compose run --rm demo | tee evidence/demo.txt
+      # No real model is called. Test mode gives the same answers every time.
+      - name: "AI gate: assistant (sources, refusals, nothing invented)"
+        run: docker compose run --rm ai-eval | tee evidence/ai-eval.txt
+      - name: "AI gate: agent (right tool, refusals, no action without approval)"
+        run: |
+          docker compose run --rm agent-eval | tee evidence/agent-eval.txt
+          docker compose run --rm agent-demo | tee evidence/agent-demo.txt
+      - name: Pages in a real browser, with accessibility
+        run: |
+          docker compose build --quiet e2e
+          docker compose run --name e2e e2e | tee evidence/e2e.txt
+      # Also after a failure above, and for every image, so that one run shows all problems.
+      - name: Critical security problems in the images
+        if: ${{ !cancelled() }}
+        run: |
+          scan() { docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache aquasec/trivy:0.77.0 image --quiet --scanners vuln --ignore-unfixed "$@"; }
+          bad=""
+          for image in medicore-api medicore-web medicore-ai medicore-analytics; do
+            scan --severity HIGH "$image" >> evidence/images.txt
+            scan --severity CRITICAL --exit-code 1 "$image" | tee -a evidence/images.txt || bad="$bad $image"
+          done
+          [ -z "$bad" ] || { echo "Critical problems with a fix in:$bad"; exit 1; }
+      - name: Collect the evidence
+        if: always()
+        run: |
+          docker cp e2e:/e2e/playwright-report evidence/browser-report || true
+          docker cp e2e:/e2e/test-results evidence/browser-failures || true
+          docker compose logs --no-color > evidence/logs.txt || true
+          { echo '## AI gates'; echo '```'; grep -hE '^(PASS|FAIL)' evidence/ai-eval.txt evidence/agent-eval.txt || true; echo '```'; echo '## Browser'; echo '```'; tail -5 evidence/e2e.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: system-evidence, path: evidence, retention-days: 30 }
+
+  # The only check that the branch rule needs. It fails when any job above failed or was skipped.
+  ready:
+    name: Ready to merge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    if: always()
+    needs: [checks, api, web, python, system]
+    steps:
+      - env: { RESULTS: "${{ join(needs.*.result, ' ') }}" }
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
