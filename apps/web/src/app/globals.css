@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --color-ink: #1a2436;
+  --color-quiet: #55617a;
+  --color-rule: #cfd6e2;
+  --color-field: #7d889e;
+  --color-floor: #eceff4;
+  --color-line: #1f5fa8; /* replaced by the role's colour after login */
+  --color-stop: #b3261e;
+  --color-stop-soft: #fbeae8;
+  --color-note: #fff3cf;
+  --color-good: #1c6b3a;
+}
+
+@layer base {
+  body { @apply bg-white text-ink font-sans text-base leading-normal antialiased; }
+  h1 { @apply text-3xl font-bold tracking-tight text-balance; }
+  h2 { @apply text-xl font-bold; }
+  h3 { @apply font-bold; }
+  :focus-visible { outline: 3px solid var(--color-line); outline-offset: 2px; }
+  button, select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  time, td, .figures { font-variant-numeric: tabular-nums; }
+  dialog::backdrop { background: rgb(26 36 54 / .55); }
+}
+
+@layer components {
+  .control { @apply block w-full rounded border border-field bg-white px-3 py-2 min-h-11 aria-invalid:border-stop aria-invalid:border-2; }
+  .link { @apply font-semibold text-line underline underline-offset-4 decoration-1 hover:decoration-2; }
+  .table { @apply w-full border-collapse text-left; }
+  .table th { @apply border-b-2 border-ink py-2 pr-4 align-bottom font-bold; }
+  .table td { @apply border-b border-rule py-3 pr-4 align-top; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

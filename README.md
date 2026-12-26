@@ -9,8 +9,9 @@ Hospital, appointment and patient care platform. **Synthetic data only.**
 | 1. Repo, Docker, database | 03, 09, 10 | Core work done (see limits below) |
 | 2. Login, roles, consent, main APIs | 02, 04 | Core work done (see limits below) |
 | 3. Booking and care workflow | 07 | Core work done (see limits below) |
-| 4. Screens for each role | 01 | Next |
-| 5-9 | the rest | Not started |
+| 4. Screens for each role | 01 | Core work done (see limits below) |
+| 5. Python processing and analytics | 05, 06 | Next |
+| 6-9 | the rest | Not started |
 
 ## Run it
 
@@ -21,12 +22,14 @@ You need Docker Desktop and Git.
    - Mac/Linux: `cp .env.example .env`
 2. Start everything: `docker compose up -d --build --wait`
 3. Add demo data: `docker compose run --rm seed`
-4. Open http://localhost:4000/ready. You should see `"status":"ready"`.
+4. Open http://localhost:3000 and log in with a demo account (see below).
+   If another program uses port 3000, add `WEB_PORT=3001` to `.env`, start again and use that port.
 
 | Task | Command |
 |---|---|
 | Walk through a full patient visit | `docker compose run --rm demo` |
 | API and database tests | `docker compose run --rm --build api-test` |
+| Screen tests | `docker compose run --rm --build web-test` |
 | Analytics tests | `docker compose run --rm --build analytics-test` |
 | Look inside the database | `docker compose exec postgres psql -U medicore_owner medicore` |
 | Logs | `docker compose logs -f api` |
@@ -55,12 +58,14 @@ Demo accounts are for local use. Never seed a public deployment.
 - There is no password change or reset yet.
 - There is no emergency ("break-glass") access. If consent is withdrawn during a visit,
   the doctor cannot continue that visit until consent is given again.
-- The web interface container does not exist yet.
+- The website uses the first role of an account; accounts with two roles are not supported on screen.
+- Browser tests (Playwright) join the project in Part 8.
 - The AI extensions come in Part 7.
 
 ## Documents
 
 - [Architecture](docs/architecture.md)
+- [Screens (Assessment 01)](docs/frontend.md)
 - [API (Assessment 02)](docs/api.md)
 - [Workflow and waiting list (Assessment 07)](docs/workflow.md)
 - [Security (Assessment 04)](docs/security.md)

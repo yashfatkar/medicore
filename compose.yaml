@@ -66,6 +66,22 @@ services:
       redis: { condition: service_healthy }
     restart: unless-stopped
 
+  # The website. It is on the "edge" network only, so it cannot reach the database.
+  web:
+    build: { context: apps/web, target: runtime, args: { API_URL: "http://api:4000" } }
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
+    networks: [edge]
+    init: true
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
   # Passes unanswered waiting-list offers to the next patient.
   worker:
     image: medicore-api
@@ -125,6 +141,10 @@ services:
     networks: [private]
     depends_on:
       postgres: { condition: service_healthy }
+
+  web-test:
+    profiles: [tools]
+    build: { context: apps/web, target: test }
 
   analytics-test:
     profiles: [tools]
