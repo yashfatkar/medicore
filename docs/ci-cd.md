@@ -63,4 +63,4 @@ job a short-lived token with only the rights that are written in the file. Actio
 ## Limits
 
 - "Staging" is a temporary machine of GitHub. A real server comes in Part 9.
-- The files passed `actionlint`, and their scripts were run by hand. The first complete run happens on your GitHub.
+- An image can become red without a change of ours, when a new security problem is published. Then update the base image or the package.

@@ -129,12 +129,6 @@ jobs:
           docker compose run --rm seed
           docker compose run --rm seed-history
           docker compose run --rm seed-knowledge
-      - name: Critical security problems in the images
-        run: |
-          for image in medicore-api medicore-web medicore-ai medicore-analytics; do
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache aquasec/trivy:0.77.0 image --quiet --scanners vuln --ignore-unfixed --severity HIGH "$image" | tee -a evidence/images.txt
-            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache aquasec/trivy:0.77.0 image --quiet --scanners vuln --ignore-unfixed --severity CRITICAL --exit-code 1 "$image" | tee -a evidence/images.txt
-          done
       - name: A full patient visit
         run: docker compose run --rm demo | tee evidence/demo.txt
       # No real model is called. Test mode gives the same answers every time.
@@ -148,6 +142,17 @@ jobs:
         run: |
           docker compose build --quiet e2e
           docker compose run --name e2e e2e | tee evidence/e2e.txt
+      # Also after a failure above, and for every image, so that one run shows all problems.
+      - name: Critical security problems in the images
+        if: ${{ !cancelled() }}
+        run: |
+          scan() { docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache aquasec/trivy:0.77.0 image --quiet --scanners vuln --ignore-unfixed "$@"; }
+          bad=""
+          for image in medicore-api medicore-web medicore-ai medicore-analytics; do
+            scan --severity HIGH "$image" >> evidence/images.txt
+            scan --severity CRITICAL --exit-code 1 "$image" | tee -a evidence/images.txt || bad="$bad $image"
+          done
+          [ -z "$bad" ] || { echo "Critical problems with a fix in:$bad"; exit 1; }
       - name: Collect the evidence
         if: always()
         run: |
