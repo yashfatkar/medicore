@@ -2,11 +2,12 @@
 
 | Level | Where | Number | Command |
 |---|---|---|---|
-| API, database, privacy, agent | `apps/api/test` | 153 | `docker compose run --rm --build api-test` |
-| Screens | `apps/web/test` | 48 | `docker compose run --rm --build web-test` |
-| AI service | `apps/ai/tests` | 92 | `docker compose run --rm --build ai-test` |
-| Reports and files | `apps/analytics/tests` | 44 | `docker compose run --rm --build analytics-test` |
+| API, database, privacy, agent | `apps/api/test` | 166 | `docker compose run --rm --build api-test` |
+| Screens | `apps/web/test` | 49 | `docker compose run --rm --build web-test` |
+| AI service | `apps/ai/tests` | 94 | `docker compose run --rm --build ai-test` |
+| Reports and files | `apps/analytics/tests` | 45 | `docker compose run --rm --build analytics-test` |
 | Whole system in a real browser | `apps/e2e/tests` | 15 | `docker compose run --rm --build e2e` |
+| Incidents | `apps/api/src/ops/drill.ts` | 6 | `docker compose run --rm incident-drill` |
 | AI quality | `apps/api/evals` | 31 + 19 | `docker compose run --rm ai-eval`, then `agent-eval` |
 
 The browser tests need the running system with demo data, and use it. The first build downloads about 1 GB.
@@ -51,6 +52,7 @@ on the approval, no check of the proposal number, runs visible to others, no rol
 
 ## Problems that these tests found
 
+- Many bookings at the same moment blocked each other, and some people waited 43 seconds. See [Incident reports](incident-report.md).
 - Eight addresses had no test of a successful answer.
 - On a phone, the wide report table could not be scrolled with the keyboard.
 - A status was documented with a wrong name.

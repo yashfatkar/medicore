@@ -369,3 +369,19 @@ def test_moving_an_appointment_is_not_medical(text, wanted):
 @pytest.mark.parametrize("text, wanted", [("at 15:30", "15:30"), ("on friday at 9:05 please", "09:05"), ("at 3", "15:00"), ("at 9", "09:00"), ("3 pm", "15:00"), ("12 am", "00:00"), ("9:30 am", "09:30"), ("at 25", None), ("12 january", None)])
 def test_clock(text, wanted):
     assert clock(text) == wanted
+
+
+# ---- operations ----
+def test_the_broken_prompt_exists_only_for_exercises():
+    assert "agent/drill" not in load_prompts()
+    prompts = load_prompts(drills=True)
+    assert "agent/drill" in prompts and not prompts["agent/drill"].approved
+
+
+def test_secrets_can_come_from_files(tmp_path, monkeypatch):
+    for name in ("AI_KEY", "AI_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    (tmp_path / "ai_key").write_text("k" * 40 + "\n")
+    (tmp_path / "ai_api_key").write_text("from-a-file")
+    s = Settings(_secrets_dir=tmp_path)
+    assert (s.key.strip(), s.api_key) == ("k" * 40, "from-a-file")

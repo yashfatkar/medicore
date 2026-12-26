@@ -10,6 +10,7 @@ import os
 import re
 import time
 import uuid
+from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -30,7 +31,8 @@ MAX_ISSUES = 200
 
 def settings_key() -> str:
     """Read on each use, so tests can set it. Without a long key the service refuses every report."""
-    return os.environ.get("ANALYTICS_KEY", "")
+    file = os.environ.get("ANALYTICS_KEY_FILE")
+    return Path(file).read_text("utf-8").strip() if file else os.environ.get("ANALYTICS_KEY", "")
 
 
 def from_api(x_analytics_key: Annotated[str, Header()] = "") -> None:

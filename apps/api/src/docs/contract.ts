@@ -117,5 +117,6 @@ export const CONTRACT: Record<string, Doc> = {
   'post /agent/runs/:id/approve': one('Appointment helper', 'Approve the proposal', s.AgentRun, { more: '**The human approval.** Only the person who asked can do it. Repeating it changes nothing twice. If the time was taken meanwhile, the answer is `needs_input` and nothing was changed.', example: { revision: 1 }, errors: ['HELPER_OFF', 'PROPOSAL_CHANGED', 'RUN_EXPIRED', 'INVALID_TRANSITION'] }),
   'post /agent/runs/:id/undo': one('Appointment helper', 'Undo an approved change', s.AgentRun, { more: 'Possible for 15 minutes, except for a cancellation.', errors: ['CANNOT_UNDO', 'APPOINTMENT_CHANGED', 'TIME_PASSED', 'INVALID_TRANSITION', ...slot] }),
   'post /agent/runs/:id/cancel': one('Appointment helper', 'Stop a request', null, { errors: ['INVALID_TRANSITION'] }),
+  'get /ops/status': one('Operations', 'State of the system', s.OpsStatus, { more: 'Alerts, requests of the last hour, queues, use of AI, and backups. No patient data.' }),
   'get /audit-logs': page('Audit', 'Read the audit log', s.AuditEntry),
 };

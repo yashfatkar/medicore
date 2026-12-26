@@ -26,7 +26,7 @@ def choose(prompts: dict[str, Prompt], task: str, version: str | None) -> Prompt
 
 async def ask[T: BaseModel](provider: Provider, prompt: Prompt, user: str, data: dict, shape: type[T], schema: dict | None = None) -> tuple[T, s.Run]:
     start = time.perf_counter()
-    raw, used = await provider.chat(Request(prompt.text, user, schema or shape.model_json_schema(), prompt.task, data))
+    raw, used = await provider.chat(Request(prompt.text, user, schema or shape.model_json_schema(), prompt.task, data, prompt.version))
     try:
         result = shape.model_validate(raw)
     except ValidationError:

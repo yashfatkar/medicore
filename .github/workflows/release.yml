@@ -77,6 +77,9 @@ jobs:
           docker compose pull --quiet api web ai analytics
           docker compose up -d --no-build --wait --wait-timeout 300
           for job in seed seed-knowledge demo ai-eval agent-eval; do docker compose run --rm "$job"; done
+          docker compose down
+      - name: The same images with the production setup
+        run: bash scripts/check-production.sh
       - if: failure()
         run: docker compose logs --no-color --tail 200
 

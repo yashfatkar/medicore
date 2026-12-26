@@ -17,7 +17,7 @@ test('the running API answers as its published document says', async ({ page }) 
     expect(r.status, `${kind} ${JSON.stringify(r.json)}`).toBe(200);
     matches(`/reports/${kind}`, r.json);
   }
-  for (const path of ['/staff', '/documents', '/ai/status', '/messages', '/audit-logs', '/departments']) matches(path, (await admin('GET', path)).json);
+  for (const path of ['/staff', '/documents', '/ai/status', '/messages', '/audit-logs', '/departments', '/ops/status']) matches(path, (await admin('GET', path)).json);
   for (const part of ['encounters', 'prescriptions', 'lab-orders', 'invoices', 'consents', 'exchanges']) matches(`/patients/{id}/${part}`, (await patient('GET', `/patients/${patientId}/${part}`)).json);
 
   await page.goto(`${API}/docs`);

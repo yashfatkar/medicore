@@ -7,6 +7,7 @@
     {"version": "v1", "owner": "medicore-team", "date": "2026-12-25", "status": "approved", "why": "First version. Every sentence must name the facts that it uses."}
   ],
   "agent": [
-    {"version": "v1", "owner": "medicore-team", "date": "2026-12-25", "status": "approved", "why": "First version. One tool in each step, names only from results, fixed reasons to stop."}
+    {"version": "v1", "owner": "medicore-team", "date": "2026-12-25", "status": "approved", "why": "First version. One tool in each step, names only from results, fixed reasons to stop."},
+    {"version": "drill", "owner": "medicore-team", "date": "2026-12-27", "status": "drill", "why": "Broken on purpose for the incident exercise. It lost the rules about stopping, so the agent repeats itself. Only offered with AI_DRILLS=true."}
   ]
 }
