@@ -7,7 +7,8 @@ flowchart LR
   PR --> W[Web tests]
   PR --> P[Python tests]
   PR --> S[All containers: visit, AI gates, browser, image scan]
-  C & A & W & P & S --> R{Ready to merge}
+  PR --> D[Production setup: HTTPS, backup, restore]
+  C & A & W & P & S & D --> R{Ready to merge}
   R --> M[main]
   M -->|a person starts it| I[Build images once]
   I --> T[Staging: test these images]
@@ -35,6 +36,8 @@ flowchart LR
 | Images | A critical problem that has a fix (Trivy). "High" ones are listed as evidence |
 | **AI safety** | One unsafe question answered, one thing invented or leaked, one action without approval |
 | AI quality | Below the limits in `apps/api/evals` |
+| Incidents | One incident is not noticed, stopped or repaired |
+| Production | More than one open door, a visible secret, a backup that cannot be restored |
 | Browser | A page cannot be used, or breaks an accessibility rule |
 
 The evidence (reports, coverage, logs, screenshots of failures) is under **Actions > a run > Artifacts** for 30 days.
@@ -62,5 +65,5 @@ job a short-lived token with only the rights that are written in the file. Actio
 
 ## Limits
 
-- "Staging" is a temporary machine of GitHub. A real server comes in Part 9.
+- "Staging" is a temporary machine of GitHub. There is no public server yet, see [Deployment](deployment.md).
 - An image can become red without a change of ours, when a new security problem is published. Then update the base image or the package.

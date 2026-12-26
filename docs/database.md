@@ -33,6 +33,7 @@ erDiagram
   HOSPITALS ||--o{ KNOWLEDGE_DOCUMENTS : approves
   KNOWLEDGE_DOCUMENTS ||--o{ KNOWLEDGE_CHUNKS : "is cut into"
   KNOWLEDGE_CHUNKS ||--o{ CHUNK_EMBEDDINGS : "has for each model"
+  HOSPITALS ||--o{ ALERTS : "has problems"
   USERS ||--o{ AI_RUNS : starts
   USERS ||--o{ AGENT_RUNS : "asks and approves"
   PATIENTS ||--o{ AGENT_RUNS : "is about"

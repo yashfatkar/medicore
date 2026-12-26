@@ -234,7 +234,8 @@ export function createAgent({ pool, ai }: { pool: pg.Pool; ai: AiClient }) {
         return { run: await view(db, await mine(db, me, id)), about: { ...about, metadata: { tool: p.tool, source: r.source, revision, plan: p.plan } } };
       } catch (raw) {
         const err = fromDatabase(raw);
-        if (!(err instanceof AppError) || err instanceof Denied || err.status >= 500) throw err;
+        if (!(err instanceof AppError) || err instanceof Denied) throw err;
+        if (err.status >= 500) throw raw; // the transaction may try again
         // The world has changed since the proposal. Nothing was saved; the person can go on from here.
         await db.query('ROLLBACK TO SAVEPOINT action');
         const history = (r.history as Entry[]).map((h, n, all) => (n === all.length - 1 ? { ...h, result: { ok: false, code: err.code } } : h));

@@ -88,4 +88,12 @@ export const AgentRun = named('AgentRun', z.strictObject({
 export const AgentEvent = named('AgentEvent', z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('started'), id }), z.strictObject({ type: z.literal('step'), tool: text, ok: z.boolean() }), z.strictObject({ type: z.literal('run'), run: AgentRun }),
 ]));
+export const OpsStatus = named('OpsStatus', z.strictObject({
+  alerts: z.array(z.strictObject({ id, rule: text, level: z.enum(['warning', 'critical']), value: z.number(), threshold: z.number(), action: text.nullable(), openedAt: when, lastSeenAt: when, resolvedAt: when.nullable(), wholeSystem: z.boolean(), person: text.nullable() })),
+  requests: z.array(z.strictObject({ area: text, requests: count, errors: count, averageMs: count, slowestMs: count })),
+  queues: z.array(z.strictObject({ name: z.enum(['messages', 'exchanges', 'approvals']), waiting: count, oldest: when.nullable() })),
+  ai: z.strictObject({ uses: count, fallbacks: count, failed: count, foundNothing: count, medianMs: count.nullable(), p90Ms: count.nullable(), tokens: count }),
+  tools: z.array(z.strictObject({ name: text, used: count, failed: count })),
+  backups: z.strictObject({ lastBackup: when.nullable(), lastRestoreCheck: when.nullable() }),
+}));
 export const Page = z.strictObject({ page: count, pageSize: count, hasMore: z.boolean() });

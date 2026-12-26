@@ -3,7 +3,7 @@ import cookieParser from 'cookie-parser';
 import express, { type NextFunction, type Request, type Response, type Router } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
-import { AppError } from './errors.js';
+import { AppError, databaseDown, isDatabaseDown } from './errors.js';
 
 export type Check = () => Promise<unknown>;
 export interface AppDeps {
@@ -11,6 +11,8 @@ export interface AppDeps {
   /** Dependencies that must answer before the API accepts traffic. */
   checks: Record<string, Check>;
   checkTimeoutMs?: number;
+  /** Is told about every finished request, for the monitoring. */
+  onRequest?(path: string, status: number, ms: number): void;
   /** Routes served under /api/v1. */
   api?: Router;
 }
@@ -23,7 +25,7 @@ function withTimeout(work: Promise<unknown>, ms: number): Promise<unknown> {
   return Promise.race([work, limit]).finally(() => clearTimeout(timer));
 }
 
-export function createApp({ logger, checks, checkTimeoutMs = 2000, api }: AppDeps) {
+export function createApp({ logger, checks, checkTimeoutMs = 2000, api, onRequest }: AppDeps) {
   const app = express();
   // This is local HTTP or behind a proxy that ends HTTPS, so the browser must not rewrite addresses by itself.
   app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }));
@@ -36,8 +38,10 @@ export function createApp({ logger, checks, checkTimeoutMs = 2000, api }: AppDep
     const start = performance.now();
     res.on('finish', () => {
       // Path only: query strings can contain patient details.
+      const ms = performance.now() - start;
+      onRequest?.(req.originalUrl.split('?')[0]!, res.statusCode, ms);
       logger.info({ requestId: id, method: req.method, path: req.originalUrl.split('?')[0],
-        status: res.statusCode, ms: Math.round(performance.now() - start) }, 'request');
+        status: res.statusCode, ms: Math.round(ms) }, 'request');
     });
     next();
   });
@@ -70,6 +74,7 @@ export function createApp({ logger, checks, checkTimeoutMs = 2000, api }: AppDep
     if (res.headersSent) return next(err);
     let safe: AppError;
     if (err instanceof AppError) safe = err;
+    else if (isDatabaseDown(err)) { logger.error({ requestId: res.locals.requestId, code: (err as { code?: string }).code }, 'database not available'); safe = databaseDown(); }
     else {
       const status = (err as { status?: number } | null)?.status;
       if (status === 413) safe = new AppError(413, 'BODY_TOO_LARGE', 'Request body is too large');

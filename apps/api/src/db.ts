@@ -22,6 +22,9 @@ export async function one(db: Queryable, sql: string, values: unknown[] = []): P
 export async function transaction<T>(pool: pg.Pool, work: (db: pg.PoolClient) => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     const db = await pool.connect();
+    // When the database stops in the middle, the connection reports it twice. Without a listener, the second report would end the process.
+    const quiet = () => {};
+    db.on('error', quiet);
     let broken: Error | undefined;
     try {
       await db.query('BEGIN');
@@ -33,6 +36,7 @@ export async function transaction<T>(pool: pg.Pool, work: (db: pg.PoolClient) =>
       const code = (err as { code?: string }).code;
       if ((code !== '40P01' && code !== '40001') || attempt >= 5) throw err;
     } finally {
+      db.off('error', quiet);
       db.release(broken);
     }
     await new Promise((r) => setTimeout(r, Math.random() * 40 * attempt));

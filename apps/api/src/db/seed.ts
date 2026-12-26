@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
 import { hashPassword } from '../passwords.js';
+import { withSecretFiles } from '../secrets.js';
 
 /** Same name always gives the same id, so seeding twice changes nothing. */
 export function seedId(name: string): string {
@@ -108,7 +109,7 @@ export async function seed(ownerUrl: string, demoPassword: string) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.env.NODE_ENV === 'production') throw new Error('Refusing to seed demo data in production');
-  const { OWNER_DATABASE_URL, DEMO_PASSWORD } = process.env;
+  const { OWNER_DATABASE_URL, DEMO_PASSWORD } = withSecretFiles();
   if (!OWNER_DATABASE_URL || !DEMO_PASSWORD) throw new Error('Set OWNER_DATABASE_URL and DEMO_PASSWORD');
   await seed(OWNER_DATABASE_URL, DEMO_PASSWORD);
   console.log('Demo data is ready');

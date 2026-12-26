@@ -1,0 +1,35 @@
+# The only door from outside. Caddy gets and renews the HTTPS certificate by itself:
+# for a real domain from Let's Encrypt, for "localhost" from its own test authority.
+{
+	admin off
+}
+
+{$SITE_ADDRESS:localhost} {
+	encode zstd gzip
+	request_body {
+		max_size 3MB
+	}
+	header {
+		# 0 for localhost: otherwise the browser would refuse http://localhost:3000 later.
+		Strict-Transport-Security "max-age={$HSTS_SECONDS:0}"
+		-Server
+	}
+	reverse_proxy web:3000 {
+		# Answers of the assistant arrive line by line.
+		flush_interval -1
+	}
+	log {
+		output stdout
+		# No search words, no headers and only a part of the address of the person.
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+				resp_headers delete
+				request>uri regexp "\?.*" ""
+				request>remote_ip ip_mask 16 32
+				request>client_ip ip_mask 16 32
+			}
+		}
+	}
+}

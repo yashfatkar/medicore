@@ -27,7 +27,7 @@ function translate(bodies: Record<string, z.ZodType>) {
 export const docOf = (e: Pick<Endpoint, 'method' | 'path'>): Doc | undefined => CONTRACT[`${e.method} ${e.path}`];
 /** Common errors come from the rules of the endpoint, special ones from the contract. */
 export function errorsOf(e: Endpoint): ErrorCode[] {
-  const { spec } = e, list: ErrorCode[] = ['UNAUTHENTICATED'];
+  const { spec } = e, list: ErrorCode[] = ['UNAUTHENTICATED', 'TEMPORARILY_UNAVAILABLE'];
   if (spec.params || spec.query || spec.body) list.push('VALIDATION_ERROR');
   if (spec.roles !== 'any') list.push('FORBIDDEN');
   if (e.path.includes('/:id')) list.push('NOT_FOUND');

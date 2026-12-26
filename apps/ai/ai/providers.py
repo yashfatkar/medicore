@@ -28,6 +28,7 @@ class Request:
     task: str
     # The same content as in `user`, but structured. Only the test model reads it.
     data: dict[str, Any] = field(default_factory=dict)
+    version: str = ""
 
 
 class ProviderProblem(Exception):
@@ -70,6 +71,8 @@ class MockProvider:
         return out, Usage(sum(len(t.split()) for t in texts))
 
     async def chat(self, request: Request) -> tuple[Any, Usage]:
+        if request.version == "drill":  # plays a model that follows the broken prompt
+            return {"next": "list_doctors", "args": {}}, Usage(len(request.user.split()) + len(request.system.split()), 5)
         result = {"answer": self._answer, "summary": self._summary, "agent": plan}[request.task](request.data)
         return result, Usage(len(request.user.split()) + len(request.system.split()), len(json.dumps(result).split()))
 

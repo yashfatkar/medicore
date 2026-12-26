@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { withSecretFiles } from './secrets.js';
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -29,7 +30,7 @@ const schema = z.object({
 export type Config = z.infer<typeof schema>;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = schema.safeParse(env);
+  const parsed = schema.safeParse(withSecretFiles(env));
   if (!parsed.success) {
     // Name the bad settings, but never print their values: they may be secrets.
     const names = [...new Set(parsed.error.issues.map((i) => i.path.join('.')))].join(', ');

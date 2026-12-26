@@ -5,7 +5,7 @@ test('pages of other roles and records of other people stay closed', async ({ op
   await page.goto('/records');
   await page.waitForURL('**/login');
   const patient = await open('patient2');
-  for (const path of ['/patients', '/audit', '/documents', '/ai']) {
+  for (const path of ['/patients', '/status', '/audit', '/documents', '/ai']) {
     await patient.goto(path);
     await expect(patient.getByText('not for your role')).toBeVisible();
   }
@@ -26,7 +26,7 @@ test('after logging out, the back button shows nothing', async ({ open }) => {
 
 const PAGES: [string, string[]][] = [
   ['patient1', ['/', '/records', '/bills', '/consent', '/helper', '/assistant']], ['reception.rohan', ['/', '/patients', '/waitlist']], ['dr.asha', ['/', '/patients']], ['nurse.meera', ['/']],
-  ['lab.sara', ['/', '/file-check']], ['billing.imran', ['/']], ['admin.leela', ['/', '/doctors', '/reports', '/messages', '/documents', '/ai', '/audit']],
+  ['lab.sara', ['/', '/file-check']], ['billing.imran', ['/']], ['admin.leela', ['/', '/doctors', '/reports', '/messages', '/documents', '/ai', '/status', '/audit']],
 ];
 for (const [name, paths] of PAGES) {
   test(`${name}: every page can be used by everybody, also on a phone`, async ({ open }) => {
