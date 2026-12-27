@@ -1,0 +1,16 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/apps/api", "/apps/web", "/apps/e2e"]
+    schedule: { interval: weekly }
+    groups: { small-updates: { update-types: [minor, patch] } }
+  - package-ecosystem: pip
+    directories: ["/apps/ai", "/apps/analytics"]
+    schedule: { interval: weekly }
+    groups: { small-updates: { update-types: [minor, patch] } }
+  - package-ecosystem: docker
+    directories: ["/apps/api", "/apps/web", "/apps/ai", "/apps/analytics", "/apps/e2e"]
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

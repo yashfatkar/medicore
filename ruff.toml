@@ -1,0 +1,11 @@
+line-length = 260
+target-version = "py313"
+[lint]
+select = ["E", "F", "W", "B", "S", "UP", "I", "ASYNC"]  # S: security rules
+ignore = ["B905"]
+[lint.per-file-ignores]
+"**/tests/*" = ["S101", "E501"]
+"**/ai/safety.py" = ["E501"]           # patterns are easier to read on one line
+"**/ai/providers.py" = ["S311"]        # random waiting time, not a secret
+"**/processing/samples.py" = ["S311"]  # invented sample rows
+"**/app/benchmark.py" = ["S311"]

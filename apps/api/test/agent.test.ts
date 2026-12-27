@@ -14,6 +14,7 @@ import { createApi } from '../src/api.js';
 import { createApp } from '../src/app.js';
 import { seedId } from '../src/db/seed.js';
 import { memoryLimiter } from '../src/rate-limit.js';
+import { contract } from './contract.js';
 import { appUrl, DEMO_PASSWORD, ownerUrl, rebuildDatabase } from './setup.js';
 
 const P1 = seedId('BLR:patient1'), P2 = seedId('BLR:patient2'), ASHA = seedId('BLR:dr.asha'), VIKRAM = seedId('BLR:dr.vikram');
@@ -64,8 +65,8 @@ const at = (hour: string, day = monday) => new Date(`${day}T${hour}:00+05:30`).t
 const find = { tool: 'find_free_times', args: { doctor: 'D1', from: monday, days: 1 } };
 const BOOK: Next[] = [{ tool: 'list_doctors' }, find, { tool: 'book_appointment', args: { time: 'T1' } }];
 const book = async (who: string, patientId: string, hour: string, providerId = ASHA) => {
-  const start = at(hour), r = await request(app).post('/api/v1/appointments').set({ authorization: `Bearer ${await login(who)}`, 'idempotency-key': crypto.randomUUID() })
-    .send({ patientId, providerId, startsAt: start, endsAt: new Date(Date.parse(start) + 1_800_000).toISOString() });
+  const startsAt = at(hour), r = await request(app).post('/api/v1/appointments').set({ authorization: `Bearer ${await login(who)}`, 'idempotency-key': crypto.randomUUID() })
+    .send({ patientId, providerId, startsAt, endsAt: new Date(Date.parse(startsAt) + 1_800_000).toISOString() });
   expect(r.status, r.text).toBe(201);
   return r.body.data.id as string;
 };
@@ -74,7 +75,7 @@ beforeAll(async () => {
   await rebuildDatabase();
   pool = new pg.Pool({ connectionString: appUrl, max: 20 });
   owner = new pg.Pool({ connectionString: ownerUrl });
-  app = createApp({ logger, checks: {}, api: createApi({ pool, logger, ai, aiPerTenMinutes: 1000, analytics: createAnalytics({ logger }), limiter: memoryLimiter(), jwtSecret: 's'.repeat(40), cookieSecure: true }) });
+  app = createApp({ logger, checks: {}, api: createApi({ observe: contract, pool, logger, ai, aiPerTenMinutes: 1000, analytics: createAnalytics({ logger }), limiter: memoryLimiter(), jwtSecret: 's'.repeat(40), cookieSecure: true }) });
   server = app.listen(0);
 });
 afterAll(async () => { server?.close(); await pool?.end(); await owner?.end(); });

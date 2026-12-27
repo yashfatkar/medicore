@@ -152,6 +152,10 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** Wide tables scroll inside this box. It can be reached with the Tab key, so it also scrolls without a mouse. */
+// oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+export const Wide = ({ label, children }: { label: string; children: ReactNode }) => <div role="region" aria-label={label} tabIndex={0} className="overflow-x-auto">{children}</div>;
+
 export const PageHead = ({ title, children, sub }: { title: string; sub?: ReactNode; children?: ReactNode }) => (
   <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
     <div><h1>{title}</h1>{sub && <p className="mt-1 text-quiet">{sub}</p>}</div>

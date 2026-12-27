@@ -10,7 +10,7 @@ import { useAction, useApi } from '@/lib/data';
 import { plainDate, todayIn } from '@/lib/format';
 import { useMe } from '@/lib/session';
 import type { One, Page, Patient } from '@/lib/types';
-import { Button, Dialog, Empty, Input, Load, PageHead, Pager, Problem, Select, useNotice } from './ui';
+import { Button, Dialog, Empty, Input, Load, PageHead, Pager, Problem, Select, Wide, useNotice } from './ui';
 
 export function PatientList() {
   const { role } = useMe();
@@ -30,10 +30,10 @@ export function PatientList() {
       <Load from={list}>{(l) => l.data.length === 0
         ? <Empty>{search ? `No patient matches “${search}”.` : care ? 'Patients appear here when they have an appointment with you or your department.' : 'No patients yet.'}</Empty>
         : <>
-          <div className="overflow-x-auto"><table className="table">
+          <Wide label="Patients table"><table className="table">
             <thead><tr><th scope="col">Name</th><th scope="col">Patient number</th><th scope="col">Born</th><th scope="col">Phone</th></tr></thead>
             <tbody>{l.data.map((p) => <tr key={p.id}><td><Link className="link" href={`/patients/${p.id}`}>{p.fullName}</Link></td><td>{p.mrn}</td><td>{plainDate(p.dateOfBirth)}</td><td>{p.phone ?? 'None'}</td></tr>)}</tbody>
-          </table></div>
+          </table></Wide>
           <Pager page={page} info={l.page} onChange={setPage} />
         </>}</Load>
       {adding && <Register onClose={() => setAdding(false)} />}
@@ -53,7 +53,7 @@ function Register({ onClose }: { onClose: () => void }) {
     sex: z.enum(['female', 'male', 'other', 'unknown'], 'Choose one'), phone, treatmentConsent: z.boolean(),
   });
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(schema), defaultValues: { fullName: '', dateOfBirth: '', sex: '' as 'female', phone: '', treatmentConsent: false } });
-  const save = useAction(({ phone, ...v }: z.infer<typeof schema>) => api<One<Patient>>('/patients', { method: 'POST', body: { ...v, ...(phone && { phone }) } }),
+  const save = useAction(({ phone: number, ...v }: z.infer<typeof schema>) => api<One<Patient>>('/patients', { method: 'POST', body: { ...v, ...(number && { phone: number }) } }),
     (r) => { notice(`Registered as ${r.data.mrn}`); router.push(`/patients/${r.data.id}`); });
   return (
     <Dialog title="Register patient" onClose={onClose}>

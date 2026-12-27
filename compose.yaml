@@ -31,7 +31,7 @@ services:
   # Runs once, updates the tables, then stops. Only this job has the owner login.
   migrate:
     build: { context: apps/api, target: runtime }
-    image: medicore-api
+    image: ${API_IMAGE:-medicore-api}
     command: [node, dist/db/migrate.js]
     environment: &owner-env
       OWNER_DATABASE_URL: postgres://medicore_owner:${OWNER_DB_PASSWORD}@postgres:5432/medicore
@@ -42,7 +42,7 @@ services:
 
   api:
     build: { context: apps/api, target: runtime }
-    image: medicore-api
+    image: ${API_IMAGE:-medicore-api}
     environment:
       DATABASE_URL: postgres://medicore_app:${APP_DB_PASSWORD}@postgres:5432/medicore
       REDIS_URL: redis://redis:6379
@@ -80,6 +80,7 @@ services:
   # The website. It is on the "edge" network only, so it cannot reach the database.
   web:
     build: { context: apps/web, target: runtime, args: { API_URL: "http://api:4000" } }
+    image: ${WEB_IMAGE:-medicore-web}
     ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
     networks: [edge]
     init: true
@@ -95,7 +96,7 @@ services:
 
   # Passes on waiting-list offers, sends messages, shares records and prepares documents.
   worker:
-    image: medicore-api
+    image: ${API_IMAGE:-medicore-api}
     command: [node, dist/worker.js]
     environment:
       AI_URL: http://ai:8100
@@ -121,6 +122,7 @@ services:
   # It has no database login and no way to the internet.
   ai:
     build: { context: apps/ai, target: runtime }
+    image: ${AI_IMAGE:-medicore-ai}
     environment:
       AI_KEY: ${AI_KEY:-}
       AI_PROVIDER: ${AI_PROVIDER:-mock}
@@ -160,7 +162,7 @@ services:
   # Training stand-in for the other hospital and the email and SMS provider.
   # Open http://localhost:4010 to read the messages. It never reaches real people.
   sandbox:
-    image: medicore-api
+    image: ${API_IMAGE:-medicore-api}
     command: [node, dist/sandbox/server.js]
     environment:
       NODE_ENV: development
@@ -181,7 +183,7 @@ services:
 
   analytics:
     build: { context: apps/analytics, target: runtime }
-    image: medicore-analytics
+    image: ${ANALYTICS_IMAGE:-medicore-analytics}
     environment:
       ANALYTICS_KEY: ${ANALYTICS_KEY:-}
     networks: [private]        # only the API calls this service
@@ -196,7 +198,7 @@ services:
   # --- run on request only ---
   seed:
     profiles: [tools]
-    image: medicore-api
+    image: ${API_IMAGE:-medicore-api}
     command: [node, dist/db/seed.js]
     environment: { <<: *owner-env, NODE_ENV: development, DEMO_PASSWORD: "${DEMO_PASSWORD:-}" }
     networks: [private]
@@ -206,7 +208,7 @@ services:
   # 60 days of invented past visits, so that the reports have something to show.
   seed-history:
     profiles: [tools]
-    image: medicore-api
+    image: ${API_IMAGE:-medicore-api}
     command: [node, dist/db/seed-history.js]
     environment: { <<: *owner-env, NODE_ENV: development }
     networks: [private]
@@ -216,7 +218,7 @@ services:
   # Sample documents for the assistant.
   seed-knowledge:
     profiles: [tools]
-    image: medicore-api
+    image: ${API_IMAGE:-medicore-api}
     command: [node, dist/db/seed-knowledge.js]
     environment: { <<: *owner-env, NODE_ENV: development }
     networks: [private]
@@ -226,7 +228,7 @@ services:
   # Measures the assistant with a fixed list of questions. Fails when a limit is missed.
   ai-eval:
     profiles: [tools]
-    image: medicore-api
+    image: ${API_IMAGE:-medicore-api}
     command: [node, dist/ai/evaluate.js]
     environment: { DEMO_BASE_URL: "http://api:4000", DEMO_PASSWORD: "${DEMO_PASSWORD:-}" }
     networks: [private]
@@ -237,7 +239,7 @@ services:
   # Measures the appointment helper. It never approves anything.
   agent-eval:
     profiles: [tools]
-    image: medicore-api
+    image: ${API_IMAGE:-medicore-api}
     command: [node, dist/agent/evaluate.js]
     environment: { DEMO_BASE_URL: "http://api:4000", DEMO_PASSWORD: "${DEMO_PASSWORD:-}" }
     networks: [private]
@@ -248,7 +250,7 @@ services:
   # Another program proposes a booking with MCP, and a person approves it.
   agent-demo:
     profiles: [tools]
-    image: medicore-api
+    image: ${API_IMAGE:-medicore-api}
     command: [node, dist/agent/demo.js]
     environment: { DEMO_BASE_URL: "http://api:4000", DEMO_PASSWORD: "${DEMO_PASSWORD:-}" }
     networks: [private]
@@ -258,13 +260,13 @@ services:
   # Checks the sample files and prints the rejected rows.
   process-samples:
     profiles: [tools]
-    image: medicore-analytics
+    image: ${ANALYTICS_IMAGE:-medicore-analytics}
     command: [sh, -c, "python -m app.processing --labs samples/lab_results.csv --appointments samples/appointments.csv --out /tmp/out && cat /tmp/out/rejected.csv && python -m app.benchmark"]
     network_mode: none
 
   demo:
     profiles: [tools]
-    image: medicore-api
+    image: ${API_IMAGE:-medicore-api}
     command: [node, dist/demo.js]
     environment: { DEMO_BASE_URL: "http://api:4000", DEMO_PASSWORD: "${DEMO_PASSWORD:-}" }
     networks: [private]
@@ -284,6 +286,17 @@ services:
   web-test:
     profiles: [tools]
     build: { context: apps/web, target: test }
+
+  # Uses the pages like a person, in a real browser. The first build downloads about 1 GB.
+  e2e:
+    profiles: [tools]
+    build: apps/e2e
+    environment: { DEMO_PASSWORD: "${DEMO_PASSWORD:-}", E2E_API: "http://api:4000", CI: "${CI:-}" }
+    network_mode: service:web    # so that the address is localhost, as for a person
+    init: true
+    ipc: host
+    depends_on:
+      web: { condition: service_healthy }
 
   ai-test:
     profiles: [tools]

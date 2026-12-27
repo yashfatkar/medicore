@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Button, Input, PageHead, Problem, Select } from '@/components/ui';
+import { Button, Input, PageHead, Problem, Select, Wide } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAction } from '@/lib/data';
 import { reasonText, type FileReport } from '@/lib/reports';
@@ -29,8 +29,8 @@ export default function FileCheckPage() {
     {result && <section aria-live="polite" className="mt-10"><h2 className="figures">{result.dataQuality.used} of {result.dataQuality.received} rows can be used</h2>
       {result.issues.length > 0 ? <>
         <p className="mb-3 text-quiet">Correct these rows in your file and check it again.{result.dataQuality.received - result.dataQuality.used > result.issuesShown && ` The first ${result.issuesShown} are shown.`}</p>
-        <div className="overflow-x-auto"><table className="table"><thead><tr><th scope="col">Row</th><th scope="col">Column</th><th scope="col">Problem</th></tr></thead>
-          <tbody>{result.issues.map((i, n) => <tr key={n}><td>{i.row}</td><td>{i.column || 'Whole row'}</td><td>{reasonText(i.reason)}</td></tr>)}</tbody></table></div>
+        <Wide label="Problems table"><table className="table"><thead><tr><th scope="col">Row</th><th scope="col">Column</th><th scope="col">Problem</th></tr></thead>
+          <tbody>{result.issues.map((i, n) => <tr key={n}><td>{i.row}</td><td>{i.column || 'Whole row'}</td><td>{reasonText(i.reason)}</td></tr>)}</tbody></table></Wide>
       </> : <p>No problems found.</p>}</section>}
   </>;
 }

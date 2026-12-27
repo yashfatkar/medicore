@@ -10,6 +10,7 @@
 
 Repository **Settings > Rules > Rulesets > New branch ruleset**, target `main`:
 - require a pull request with 1 approval
+- require the status check `Ready to merge` (see [Pipeline](ci-cd.md))
 - require review from Code Owners
 - block force pushes
 

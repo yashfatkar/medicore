@@ -8,6 +8,12 @@ next-env.d.ts
 !.env.example
 __pycache__/
 .pytest_cache/
+.ruff_cache/
+coverage/
+.coverage
+test-results/
+playwright-report/
+evidence/
 .venv/
 *.log
 .DS_Store

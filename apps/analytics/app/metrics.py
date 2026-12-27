@@ -5,7 +5,7 @@ The file pipeline and the web service both use them, so both give the same numbe
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 SMALL_GROUP = 5  # groups with fewer people are hidden
@@ -83,7 +83,7 @@ def working_spans(hours: Iterable[tuple[int, time, time]], first: date, last: da
     spans, day = [], first
     while day <= last:
         for start, end in by_day[(day.weekday() + 1) % 7]:
-            spans.append(tuple(datetime.combine(day, t, zone).astimezone(timezone.utc) for t in (start, end)))
+            spans.append(tuple(datetime.combine(day, t, zone).astimezone(UTC) for t in (start, end)))
         day += timedelta(days=1)
     return merge(spans)
 

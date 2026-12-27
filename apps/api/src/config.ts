@@ -20,6 +20,8 @@ const schema = z.object({
   PARTNER_URL: z.preprocess((v) => v || undefined, z.url().optional()),
   PARTNER_KEY: z.preprocess((v) => v || undefined, z.string().min(32).optional()),
   WEBHOOK_SECRET: z.preprocess((v) => v || undefined, z.string().min(32).optional()),
+  // The API documentation at /api/v1/docs.
+  API_DOCS: z.stringbool().default(true),
   // For demos only: check in patients before the day of the appointment.
   ALLOW_EARLY_CHECK_IN: z.stringbool().default(false),
 });

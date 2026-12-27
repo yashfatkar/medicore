@@ -56,20 +56,27 @@ export async function writeAudit(db: Pick<pg.Pool, 'query'>, me: Me, action: str
     outcome, reason ?? null, requestId, JSON.stringify(about.metadata ?? {})]);
 }
 
-export interface ApiDeps { pool: pg.Pool; logger: Logger; authenticate(req: Request): Promise<Me> }
+/** One protected address with its rules. The same object checks requests and writes the API documentation. */
+export interface Endpoint { method: 'get' | 'post' | 'put' | 'patch' | 'delete'; path: string; spec: Spec<Schema | undefined, Schema | undefined, Schema | undefined>; streams: boolean }
+export interface Observed { endpoint: Endpoint; status: number; body: unknown; error?: string }
+/** `observe` is for tests: they compare every real answer with the documentation. */
+export interface ApiDeps { pool: pg.Pool; logger: Logger; authenticate(req: Request): Promise<Me>; observe?(seen: Observed): void }
 
 /**
  * Registers a protected endpoint. In one transaction it runs the handler and
  * writes the audit entry, so data is never changed or shown without a record.
  */
-export function protectedRoutes({ pool, logger, authenticate }: ApiDeps) {
+export function protectedRoutes({ pool, logger, authenticate, observe }: ApiDeps) {
   const router = Router();
+  const endpoints: Endpoint[] = [];
 
   function route<P extends Schema | undefined = undefined, Q extends Schema | undefined = undefined,
     B extends Schema | undefined = undefined>(
     method: 'get' | 'post' | 'put' | 'patch' | 'delete', path: string, spec: Spec<P, Q, B>,
     handler: (ctx: Ctx<P, Q, B>) => Promise<Reply>,
   ) {
+    const endpoint: Endpoint = { method, path, spec, streams: false };
+    endpoints.push(endpoint);
     router[method](path, async (req: Request, res: Response) => {
       const requestId = res.locals.requestId as string;
       const me = await authenticate(req);
@@ -111,6 +118,7 @@ export function protectedRoutes({ pool, logger, authenticate }: ApiDeps) {
           }
           return out;
         });
+        observe?.({ endpoint, status: reply.status, body: reply.body });
         if (reply.status === 204) res.status(204).end();
         else res.status(reply.status).json(reply.body);
       } catch (err) {
@@ -120,7 +128,9 @@ export function protectedRoutes({ pool, logger, authenticate }: ApiDeps) {
           await writeAudit(pool, me, spec.action, 'denied', requestId, { entityId: id, ...err.target }, err.reason);
           logger.warn({ requestId, action: spec.action, reason: err.reason, userId: me.userId }, 'access denied');
         }
-        throw fromDatabase(err);
+        const safe = fromDatabase(err);
+        if (safe instanceof AppError) observe?.({ endpoint, status: safe.status, body: null, error: safe.code });
+        throw safe;
       }
     });
   }
@@ -133,6 +143,8 @@ export function protectedRoutes({ pool, logger, authenticate }: ApiDeps) {
     path: string, spec: Omit<Spec<P, undefined, B>, 'query' | 'idempotent'>,
     handler: (ctx: { me: Me; params: Out<P>; body: Out<B>; requestId: string; signal: AbortSignal; begin(about: About): Promise<void>; send(event: object): void }) => Promise<unknown>,
   ) {
+    const endpoint: Endpoint = { method: 'post', path, spec, streams: true };
+    endpoints.push(endpoint);
     router.post(path, async (req: Request, res: Response) => {
       const requestId = res.locals.requestId as string;
       const me = await authenticate(req);
@@ -151,7 +163,7 @@ export function protectedRoutes({ pool, logger, authenticate }: ApiDeps) {
             res.setHeader('cache-control', 'no-store, no-transform'); // must not be collected or compressed on the way
             res.flushHeaders();
           },
-          send(event) { if (!left.signal.aborted) res.write(`${JSON.stringify(event)}\n`); },
+          send(event) { observe?.({ endpoint, status: 200, body: event }); if (!left.signal.aborted) res.write(`${JSON.stringify(event)}\n`); },
         });
         res.end();
       } catch (err) {
@@ -159,13 +171,17 @@ export function protectedRoutes({ pool, logger, authenticate }: ApiDeps) {
           await writeAudit(pool, me, spec.action, 'denied', requestId, { entityId: z.uuid().safeParse(req.params.id).data, ...err.target }, err.reason);
           logger.warn({ requestId, action: spec.action, reason: err.reason, userId: me.userId }, 'access denied');
         }
-        if (!res.headersSent) throw fromDatabase(err);
+        const safe = fromDatabase(err);
+        if (!res.headersSent) {
+          if (safe instanceof AppError) observe?.({ endpoint, status: safe.status, body: null, error: safe.code });
+          throw safe;
+        }
         logger.error({ requestId, err }, 'stream failed');
         res.end(`${JSON.stringify({ type: 'error', message: 'Something went wrong. Try again', requestId })}\n`);
       }
     });
   }
-  return { router, route, stream };
+  return { router, route, stream, endpoints };
 }
 export type Route = ReturnType<typeof protectedRoutes>['route'];
 export type Stream = ReturnType<typeof protectedRoutes>['stream'];

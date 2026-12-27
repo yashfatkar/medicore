@@ -14,7 +14,8 @@ Hospital, appointment and patient care platform. **Synthetic data only.**
 | 6. FHIR exchange and notifications | 08 | Core work done (see limits below) |
 | 7A. AI assistant, documents, overview, evaluation | all | Core work done (see limits below) |
 | 7B. Agent with approval, tools (MCP) | 07, 08 | Core work done (see limits below) |
-| 8-9 | the rest | Not started |
+| 8. Pipeline, tests, API documentation | 11, 12, 13 | Core work done (see limits below) |
+| 9. Deployment and incident | 14, 15 | Next |
 
 ## Run it
 
@@ -40,6 +41,7 @@ You need Docker Desktop and Git.
 | AI service tests | `docker compose run --rm --build ai-test` |
 | Read the simulated emails and SMS | open http://localhost:4010 |
 | Check the sample files and measure speed | `docker compose run --rm process-samples` |
+| Whole system in a real browser (first time: 1 GB download) | `docker compose run --rm --build e2e` |
 | Screen tests | `docker compose run --rm --build web-test` |
 | Analytics tests | `docker compose run --rm --build analytics-test` |
 | Look inside the database | `docker compose exec postgres psql -U medicore_owner medicore` |
@@ -83,7 +85,9 @@ Demo accounts are for local use. Never seed a public deployment.
 - [FHIR exchange and messages (Assessment 08)](docs/interoperability.md)
 - [Data processing (Assessment 05)](docs/data-processing.md)
 - [Reports (Assessment 06)](docs/analytics.md)
-- [API (Assessment 02)](docs/api.md)
+- [API (Assessments 02 and 13)](docs/api.md), and <http://localhost:4000/api/v1/docs> while it runs
+- [Testing (Assessment 12)](docs/testing.md)
+- [Pipeline (Assessment 11)](docs/ci-cd.md)
 - [Workflow and waiting list (Assessment 07)](docs/workflow.md)
 - [Security (Assessment 04)](docs/security.md)
 - [Database (Assessment 03)](docs/database.md)

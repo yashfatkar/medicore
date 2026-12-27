@@ -3,7 +3,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from app.processing.__main__ import main
 from app.processing.catalogue import load_catalogue
 from app.processing.pipeline import APPOINTMENT_COLUMNS, LAB_COLUMNS, check_appointments, check_labs

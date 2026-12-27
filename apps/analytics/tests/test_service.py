@@ -1,9 +1,8 @@
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
-
 from app import main, reports
+from fastapi.testclient import TestClient
 
 KEY = "test-key-test-key-test-key-test-key"
 HEAD = {"x-analytics-key": KEY}

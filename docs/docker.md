@@ -16,6 +16,9 @@
 - **AI:** the AI service has no database login and no internet. Ollama starts only when it is chosen,
   has no published port, and needs the internet only to download models.
 
+- **No npm in the finished Node images.** The first pipeline run found a critical problem (CVE-2026-137199) in `cross-spawn` 7.0.6,
+  which is part of the npm of the base image. MediCore itself uses the fixed version. npm is not needed to run, so it was removed.
+
 Still to do: staging and production settings, resource limits,
 and a graphics card for the model.
 

@@ -1,6 +1,6 @@
 'use client';
 import { useState, type ReactNode } from 'react';
-import { Button, Empty, Input, Load, PageHead } from '@/components/ui';
+import { Button, Empty, Input, Load, PageHead, Wide } from '@/components/ui';
 import { useApi, type Loaded } from '@/lib/data';
 import { addDays, todayIn } from '@/lib/format';
 import { reasonText, type Cell, type Group, type Labs, type Population, type Quality, type Utilization, type Waits } from '@/lib/reports';
@@ -71,7 +71,7 @@ function LeftOut({ quality: q }: { quality: Quality }) {
 /** Bars inside a real table: every value can be read as text, also by a screen reader. */
 function Bars({ caption, columns, rows, max }: { caption: string; columns: string[]; max: number; rows: { name: string; value: number | null; label: string; tick?: number; more: string[] }[] }) {
   return (
-    <div className="overflow-x-auto"><table className="table">
+    <Wide label="Report table"><table className="table">
       <caption className="sr-only">{caption}</caption>
       <thead><tr>{columns.map((c, i) => <th key={c} scope="col" className={i === 1 ? 'w-2/5 min-w-44' : ''}>{c}</th>)}</tr></thead>
       <tbody>{rows.map((r, n) => (
@@ -81,7 +81,7 @@ function Bars({ caption, columns, rows, max }: { caption: string; columns: strin
             {r.tick !== undefined && <span className="absolute -inset-y-0.5 w-0.5 bg-ink" style={{ left: `calc(${Math.min(100, (100 * r.tick) / (max || 1))}% - 2px)` }} />}
           </span>}</td>
           {r.more.map((m, i) => <td key={i}>{m}</td>)}</tr>))}</tbody>
-    </table></div>
+    </table></Wide>
   );
 }
 function Spread({ caption, first, unit, count, groups }: { caption: string; first: string; unit: string; count: string; groups: Group[] }) {

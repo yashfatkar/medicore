@@ -1,11 +1,11 @@
-from datetime import date, datetime, time, timezone
+from datetime import UTC, date, datetime, time
 from zoneinfo import ZoneInfo
 
 from app import metrics as m
 
 
 def at(hour: int, minute: int = 0) -> datetime:
-    return datetime(2026, 12, 1, hour, minute, tzinfo=timezone.utc)
+    return datetime(2026, 12, 1, hour, minute, tzinfo=UTC)
 
 
 def test_percentiles_and_empty() -> None:

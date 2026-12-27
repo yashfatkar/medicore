@@ -4,8 +4,6 @@ from pathlib import Path
 
 import httpx
 import pytest
-from fastapi.testclient import TestClient
-
 from ai import main, safety, service
 from ai.chunking import MAX_CHARS, EmptyDocument, chunk
 from ai.planner import clock
@@ -13,6 +11,7 @@ from ai.prompts import load_prompts
 from ai.providers import MockProvider, OpenAICompatible, ProviderProblem, Usage
 from ai.schemas import AnswerIn, Passage, SummaryIn
 from ai.settings import Settings, get_settings
+from fastapi.testclient import TestClient
 
 KEY = "k" * 32
 HEAD = {"x-ai-key": KEY}

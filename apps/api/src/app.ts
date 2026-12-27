@@ -25,7 +25,8 @@ function withTimeout(work: Promise<unknown>, ms: number): Promise<unknown> {
 
 export function createApp({ logger, checks, checkTimeoutMs = 2000, api }: AppDeps) {
   const app = express();
-  app.use(helmet());
+  // This is local HTTP or behind a proxy that ends HTTPS, so the browser must not rewrite addresses by itself.
+  app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }));
 
   app.use((req, res, next) => {
     const given = req.get('x-request-id');

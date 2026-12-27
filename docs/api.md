@@ -1,6 +1,19 @@
-# API (Assessment 02)
+# API (Assessments 02 and 13)
 
-Base address: `http://localhost:4000/api/v1`. The full OpenAPI file comes in Part 8.
+Base address: `http://localhost:4000/api/v1`. 
+
+**Full documentation with examples and all error codes: <http://localhost:4000/api/v1/docs>** (while MediCore runs)
+
+| File in `docs/generated` | Use |
+|---|---|
+| `openapi.json` | OpenAPI 3.1, for every tool that reads it |
+| `medicore.postman_collection.json` | Import in Postman, set the variable `password`, run Login > Log in |
+| `agent-tools.json` | JSON schemas, roles, time limits and errors of the agent and MCP tools |
+
+These files are **made from the code** and never written by hand: `npm run docs` in `apps/api`. The rules that check a request also write
+its documentation. Tests compare every answer with it, and an undocumented field or error makes a test fail.
+
+This page is the short overview.
 
 ## Rules for every request
 

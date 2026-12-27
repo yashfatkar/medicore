@@ -8,7 +8,9 @@ import { aiRoutes } from './ai/routes.js';
 import type { Analytics } from './analytics.js';
 import { createAuth, type AuthDeps } from './auth.js';
 import { one } from './db.js';
-import { ok, protectedRoutes } from './http.js';
+import { createOpenApi } from './docs/openapi.js';
+import { docsRoutes } from './docs/page.js';
+import { ok, protectedRoutes, type ApiDeps } from './http.js';
 import { appointmentRoutes } from './modules/appointments.js';
 import { billingRoutes } from './modules/billing.js';
 import { clinicalRoutes } from './modules/clinical.js';
@@ -20,9 +22,9 @@ import type { PartnerSettings } from './partner.js';
 import { webhookRoutes } from './webhooks.js';
 
 /** Everything under /api/v1. */
-export function createApi(deps: AuthDeps & { analytics: Analytics; partner?: PartnerSettings; webhookSecret?: string; ai: AiClient; aiPerTenMinutes?: number }) {
+export function createApi(deps: AuthDeps & { analytics: Analytics; partner?: PartnerSettings; webhookSecret?: string; ai: AiClient; aiPerTenMinutes?: number; observe?: ApiDeps['observe']; docs?: boolean }) {
   const auth = createAuth(deps);
-  const { router: secured, route, stream } = protectedRoutes({ ...deps, authenticate: auth.authenticate });
+  const { router: secured, route, stream, endpoints } = protectedRoutes({ ...deps, authenticate: auth.authenticate });
 
   route('get', '/auth/me', { action: 'auth.me', roles: 'any' }, async ({ db, me }) => {
     const user = await one(db, `SELECT u.email, h.name AS hospital, h.time_zone FROM users u JOIN hospitals h ON h.id = u.hospital_id
@@ -45,8 +47,10 @@ export function createApi(deps: AuthDeps & { analytics: Analytics; partner?: Par
   agentRoutes(route, stream, { pool: deps.pool, gate, agent });
   exchangeRoutes(route, deps.partner, deps.logger);
 
-  return Router()
+  const document = () => createOpenApi(endpoints);
+  const router = Router()
     .use((_req, res, next) => { res.setHeader('cache-control', 'no-store'); next(); })
-    .use(webhookRoutes(deps.pool, deps.logger, deps.webhookSecret)).use(auth.router)
+    .use(webhookRoutes(deps.pool, deps.logger, deps.webhookSecret)).use(deps.docs === false ? Router() : docsRoutes(document)).use(auth.router)
     .use(mcpRoutes({ ...deps, gate, agent, authenticate: auth.authenticate })).use(secured);
+  return Object.assign(router, { endpoints, document });
 }
