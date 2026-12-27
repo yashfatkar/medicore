@@ -22,7 +22,7 @@ Base address: `http://localhost:4000/api/v1`. The full OpenAPI file comes in Par
 | 409 | Conflicts with the current state, such as a taken slot |
 | 422 | Understood, but breaks a business rule |
 | 429 | Too many login attempts |
-| 503 | Reports are off, busy or not reachable; everything else keeps working |
+| 503 | Reports, sharing or the other hospital are off, busy or not reachable; everything else keeps working |
 
 ## Endpoints
 
@@ -55,4 +55,9 @@ Base address: `http://localhost:4000/api/v1`. The full OpenAPI file comes in Par
 | GET `/invoices/:id`, `/patients/:id/invoices` | billing officer; the patient, except drafts |
 | GET `/reports/utilization`, `/wait-times`, `/lab-turnaround`, `/population` with `?from=2026-12-01&to=2026-12-25` | administrator |
 | POST `/reports/file-check/labs` or `/appointments`, CSV up to 2 MB as `text/csv` | administrator, lab technician |
+| POST `/patients/:id/exchanges` **K** | treating doctor, with consent to share |
+| GET `/patients/:id/exchanges` | the patient, treating doctor/nurse |
+| GET `/patients/:id/outside-results` | treating doctor/nurse, with consent to share |
+| GET `/messages`, POST `/messages/:id/retry` | administrator |
+| POST `/webhooks/messages` | the message provider, with a valid signature |
 | GET `/audit-logs` | administrator |

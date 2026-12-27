@@ -53,6 +53,6 @@ converted with the hospital's time zone. Hours that do not exist when clocks cha
 
 ## Limits
 
-- Offers are visible in the app only; messages come in Part 6.
+- Patients get a message about an offer only if they agreed to messages.
 - A slot that becomes free because leave is deleted or hours are extended is not offered.
 - `ALLOW_EARLY_CHECK_IN` is on in the local Compose file so that the demo can run on any day.

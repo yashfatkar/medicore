@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AppLayout from '@/app/(app)/layout';
 import StartPage from '@/app/(app)/page';
+import MessagesPage from '@/app/(app)/messages/page';
 import FileCheckPage from '@/app/(app)/file-check/page';
 import ReportsPage from '@/app/(app)/reports/page';
 import LoginPage from '@/app/login/page';
 import { Consents } from '@/components/consents';
+import { Sharing } from '@/components/exchange';
 import { Invoices } from '@/components/invoices';
 import { ClinicalRecord } from '@/components/records';
 import type { Role } from '@/lib/types';
@@ -61,7 +63,7 @@ describe('each role sees its own start page and menu', () => {
     ['nurse', 'Today', ['Today', 'Patients']],
     ['lab_technician', 'Lab orders', ['Lab orders', 'Check a file']],
     ['billing_officer', 'Patients', ['Patients and bills']],
-    ['administrator', 'Staff', ['Staff', 'Hours and leave', 'Reports', 'Check a file', 'Audit log']],
+    ['administrator', 'Staff', ['Staff', 'Hours and leave', 'Reports', 'Messages', 'Check a file', 'Audit log']],
   ])('%s', async (role, heading, links) => {
     fakeApi({ ...signedIn(role), ...empty });
     inside();
@@ -166,6 +168,40 @@ describe('reports', () => {
     expect(await screen.findByText('1 of 2 rows can be used')).toBeVisible();
     expect(screen.getByRole('row', { name: '3 value Value is missing' })).toBeVisible();
     expect(fake.sent('POST /reports/file-check/labs')[0]!.headers['content-type']).toBe('text/csv');
+  });
+});
+
+describe('exchange and messages', () => {
+  it('explains what is sent and needs a reason', async () => {
+    const fake = fakeApi({ ...signedIn('doctor'), 'GET /patients/p1/exchanges': list([]), 'POST /patients/p1/exchanges': fail(403, 'SHARING_CONSENT_REQUIRED', 'The patient has not agreed to share records with other hospitals') });
+    inside(<Sharing patientId="p1" />);
+    const open = await screen.findByRole('button', { name: 'Send records' });
+    await user.click(open);
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(/prescriptions and bills are not sent/)).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Send records' }));
+    expect(screen.getByText('Write a reason')).toBeVisible();
+    expect(fake.sent('POST /patients/p1/exchanges')).toHaveLength(0);
+    await user.type(within(dialog).getByLabelText(/Why does/), 'Second opinion{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('has not agreed');
+  });
+  it('lets a nurse look but not send, and marks outside results as unchecked', async () => {
+    fakeApi({ ...signedIn('nurse'), 'GET /patients/p1/exchanges': list([]), 'GET /patients/p1/outside-results': { data: { leftOut: 1, results: [{ id: 'o', name: 'Cholesterol', value: '182 mg/dL', range: null, at: soon, from: 'Partner' }] } } });
+    inside(<Sharing patientId="p1" />);
+    await user.click(await screen.findByRole('button', { name: 'Look for results elsewhere' }));
+    expect(await screen.findByText('Cholesterol: 182 mg/dL')).toBeVisible();
+    expect(screen.getByText(/has not checked these results.*1 could not be read safely/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Send records' })).toBeNull();
+  });
+  it('sends only a failed message again', async () => {
+    nav.path = '/messages';
+    const m = { id: 'm1', kind: 'booked', channel: 'sms', status: 'failed', attempts: 7, note: 'not_reachable', createdAt: soon, nextAttemptAt: soon };
+    const fake = fakeApi({ ...signedIn('administrator'), 'GET /messages': { ...list([m, { ...m, id: 'm2', status: 'delivered', note: null }]), waiting: { count: 0, oldest: null } }, 'POST /messages/m1/retry': { data: {} } });
+    inside(<MessagesPage />);
+    expect(await screen.findByText('The provider cannot be reached')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Send again' }));
+    expect(await screen.findByText('The message will be sent again')).toBeVisible();
+    expect(fake.sent('POST /messages/m1/retry')).toHaveLength(1);
   });
 });
 

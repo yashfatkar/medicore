@@ -8,13 +8,17 @@ flowchart LR
   A --> R[(Redis)]
   A --> F[FastAPI analytics]
   K[Worker] --> P
+  K --> S[Sandbox: other hospital, email and SMS]
+  A --> S
+  S -- signed delivery report --> A
 ```
 
 | Service | Owns |
 |---|---|
 | Next.js web | Nothing. It shows data and passes `/api/v1` on to the API |
 | Express API | All business data and every access decision |
-| Worker | Nothing. It moves expired waiting-list offers to the next patient |
+| Worker | Nothing. It moves expired waiting-list offers on, sends messages and shares records |
+| Sandbox | Only training data in memory. It plays the outside services |
 | FastAPI analytics | Nothing. It calculates reports from data given to it |
 | PostgreSQL | System of record |
 | Redis | Temporary cache and job queues. Losing it must not lose business data |

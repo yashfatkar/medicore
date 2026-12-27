@@ -1,7 +1,7 @@
 # Docker (Assessment 09)
 
 - **Private database:** PostgreSQL, Redis and analytics sit on an internal network
-  with no published ports. Only the website and the API are published, and only on
+  with no published ports. Only the website, the API and the training sandbox are published, and only on
   `127.0.0.1`. The website is on another network and cannot reach the database.
 - **Non-root:** the API runs as `node`, analytics as `medicore`.
 - **Order:** database healthy, then `migrate` finishes, then the API starts.
@@ -18,7 +18,7 @@ and AI service configuration.
 
 ## Show it to an evaluator
 
-1. `docker compose ps` shows every service healthy, and ports only for the website and the API.
+1. `docker compose ps` shows every service healthy, and ports only for the website, the API and the sandbox.
 2. `docker compose stop redis`, then open `/ready`: it returns 503 and `/health` still works.
 3. `docker compose start redis`: `/ready` recovers without restarting the API.
 4. `docker compose down`, then `up -d --wait`: the demo data is still there.

@@ -3,6 +3,7 @@ import { requirePatientAccess, type Role } from '../access.js';
 import { one, rows } from '../db.js';
 import { conflict, Denied, notFound } from '../errors.js';
 import { created, idParam, limits, ok, paged, pageQuery, type Route } from '../http.js';
+import { notify } from '../messages.js';
 import { offerSlot, requireBookable, type FreedSlot } from '../scheduling.js';
 
 const VIEW = `SELECT a.id, a.patient_id, p.full_name AS patient_name, a.provider_id, s.full_name AS provider_name,
@@ -37,6 +38,7 @@ export function appointmentRoutes(route: Route, allowEarlyCheckIn = false) {
     const a = await one(db, `INSERT INTO appointments (hospital_id, patient_id, provider_id, starts_at, ends_at, reason, created_by)
       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
     [me.hospitalId, body.patientId, body.providerId, body.startsAt, body.endsAt, body.reason ?? null, me.userId]);
+    await notify(db, 'booked', a!.id);
     return created(await one(db, `${VIEW} WHERE a.id = $1`, [a!.id]), { entityId: a!.id, patientId: body.patientId });
   });
 
@@ -82,7 +84,10 @@ export function appointmentRoutes(route: Route, allowEarlyCheckIn = false) {
     }
     if (status === 'no_show' && a.startsAt > new Date()) throw conflict('TOO_EARLY', 'The appointment has not started yet');
     await db.query('UPDATE appointments SET status = $2 WHERE id = $1', [id, status]);
-    if (status === 'cancelled') await offerSlot(db, a as unknown as FreedSlot);
+    if (status === 'cancelled') {
+      await notify(db, 'cancelled', id);
+      await offerSlot(db, a as unknown as FreedSlot);
+    }
     return ok(await one(db, `${VIEW} WHERE a.id = $1`, [id]),
       { entityId: id, patientId: a.patientId, metadata: { from: a.status, to: status } });
   });
@@ -96,6 +101,7 @@ export function appointmentRoutes(route: Route, allowEarlyCheckIn = false) {
     if (a.status !== 'booked') throw conflict('INVALID_TRANSITION', `Cannot move a ${a.status} appointment`);
     await requireBookable(db, me.hospitalId, a.providerId, body.startsAt, body.endsAt);
     await db.query('UPDATE appointments SET starts_at = $2, ends_at = $3 WHERE id = $1', [id, body.startsAt, body.endsAt]);
+    await notify(db, 'moved', id);
     await offerSlot(db, a as unknown as FreedSlot); // the old time is free now
     return ok(await one(db, `${VIEW} WHERE a.id = $1`, [id]),
       { entityId: id, patientId: a.patientId, metadata: { from: a.startsAt, to: body.startsAt } });

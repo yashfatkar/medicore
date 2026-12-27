@@ -95,6 +95,7 @@ const STATUS: Record<string, [string, string]> = {
   no_show: ['Did not come', 'text-stop'], open: ['Open', 'bg-line text-white'], active: ['Active', 'bg-floor'], ordered: ['Ordered', 'bg-floor'],
   collected: ['Sample collected', 'bg-note'], resulted: ['Result ready', 'text-good'], draft: ['Draft', 'bg-note'], issued: ['To pay', 'bg-floor'],
   paid: ['Paid', 'text-good'], void: ['Void', 'text-quiet'], waiting: ['Waiting', 'bg-floor'], offered: ['Slot offered', 'bg-note'],
+  queued: ['Waiting', 'bg-note'], sending: ['Sending', 'bg-note'], sent: ['Sent', 'text-good'], delivered: ['Delivered', 'text-good'], not_sent: ['Not sent', 'text-stop'], not_needed: ['Not needed', 'text-quiet'],
   allowed: ['Allowed', 'text-good'], denied: ['Refused', 'text-stop'], failed: ['Failed', 'text-stop'],
 };
 export function Status({ value }: { value: string }) {

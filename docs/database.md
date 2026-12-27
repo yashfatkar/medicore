@@ -28,6 +28,8 @@ erDiagram
   PATIENTS ||--o{ INVOICES : owes
   INVOICES ||--o{ INVOICE_LINES : lists
   INVOICES ||--o{ PAYMENTS : "paid by"
+  APPOINTMENTS ||--o{ MESSAGES : "is announced by"
+  PATIENTS ||--o{ RECORD_EXCHANGES : "is shared in"
   PATIENTS ||--o{ CONSENTS : gives
   PATIENTS |o--o{ AUDIT_LOGS : "is subject of"
 ```

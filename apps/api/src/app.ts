@@ -40,6 +40,7 @@ export function createApp({ logger, checks, checkTimeoutMs = 2000, api }: AppDep
     });
     next();
   });
+  app.use('/api/v1/webhooks', express.raw({ type: () => true, limit: '20kb' })); // signatures need the exact bytes
   app.use(express.json({ limit: '100kb' }), express.raw({ type: 'text/csv', limit: '2mb' }), cookieParser());
 
   // Is the process alive?

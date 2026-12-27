@@ -9,11 +9,11 @@ React Hook Form with Zod for the larger forms.
 |---|---|
 | Patient | Appointments, booking, waiting-list offers, own records, bills, consent |
 | Reception | The day, patients, registration, booking, consent, waiting list |
-| Doctor | Own day, patients in care, visit with notes, diagnoses, prescriptions and lab orders |
+| Doctor | Own day, patients in care, visit with notes, diagnoses, prescriptions and lab orders, sharing with another hospital |
 | Nurse | The day of the department, check-in, patient records in care |
 | Laboratory | Samples to collect, results, corrections, file check |
 | Billing | Patients, bills, simulated payments |
-| Administration | Staff, departments, working hours, leave, reports, file check, audit log |
+| Administration | Staff, departments, working hours, leave, reports, messages, file check, audit log |
 
 ## Decisions
 

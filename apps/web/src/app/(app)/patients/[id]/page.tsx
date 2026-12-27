@@ -3,6 +3,7 @@ import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { AppointmentActions, BookDialog } from '@/components/booking';
 import { Consents } from '@/components/consents';
+import { Sharing } from '@/components/exchange';
 import { Invoices } from '@/components/invoices';
 import { EditPatient } from '@/components/patient-list';
 import { ClinicalRecord } from '@/components/records';
@@ -26,7 +27,7 @@ export default function PatientPage() {
           {desk && <><Button onClick={() => setOpen('edit')}>Edit details</Button><Button kind="main" onClick={() => setOpen('book')}>Book appointment</Button></>}
         </PageHead>
         {desk && <><Coming patientId={id} /><section className="mt-9"><h2 className="mb-1">Consent</h2><p className="mb-3 text-quiet">Change this only when the patient asks you to.</p><Consents patientId={id} /></section></>}
-        {(role === 'doctor' || role === 'nurse') && <ClinicalRecord patientId={id} />}
+        {(role === 'doctor' || role === 'nurse') && <ClinicalRecord patientId={id} after={<Sharing patientId={id} />} />}
         {role === 'billing_officer' && <Invoices patientId={id} />}
         {open === 'book' && <BookDialog patientId={id} patientName={p.fullName} onClose={() => setOpen(null)} />}
         {open === 'edit' && <EditPatient patient={p} onClose={() => setOpen(null)} />}
