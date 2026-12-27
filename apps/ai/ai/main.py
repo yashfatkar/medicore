@@ -173,6 +173,12 @@ async def summary(body: schemas.SummaryIn, request: Request, provider: Model) ->
     return await in_turn(request, service.summary(provider, service.choose(PROMPTS, "summary", body.prompt), body))
 
 
+@app.post("/v1/step", dependencies=secured)
+async def step(body: schemas.StepIn, request: Request, provider: Model) -> schemas.StepOut:
+    """Chooses the next step of the appointment helper. It never carries out a step."""
+    return await in_turn(request, service.step(provider, service.choose(PROMPTS, "agent", body.prompt), body))
+
+
 @app.post("/v1/prepare", dependencies=secured)
 def prepare(body: schemas.PrepareIn) -> schemas.PrepareOut:
     """Cleans a document and cuts it into passages."""

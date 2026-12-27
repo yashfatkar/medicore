@@ -1,4 +1,5 @@
 """One task = prompt + model + check. Nothing that a model writes leaves this file unchecked."""
+import json
 import time
 
 from pydantic import BaseModel, ValidationError
@@ -23,9 +24,9 @@ def choose(prompts: dict[str, Prompt], task: str, version: str | None) -> Prompt
         raise UnknownPrompt from None
 
 
-async def ask[T: BaseModel](provider: Provider, prompt: Prompt, user: str, data: dict, shape: type[T]) -> tuple[T, s.Run]:
+async def ask[T: BaseModel](provider: Provider, prompt: Prompt, user: str, data: dict, shape: type[T], schema: dict | None = None) -> tuple[T, s.Run]:
     start = time.perf_counter()
-    raw, used = await provider.chat(Request(prompt.text, user, shape.model_json_schema(), prompt.task, data))
+    raw, used = await provider.chat(Request(prompt.text, user, schema or shape.model_json_schema(), prompt.task, data))
     try:
         result = shape.model_validate(raw)
     except ValidationError:
@@ -71,6 +72,33 @@ async def summary(provider: Provider, prompt: Prompt, body: s.SummaryIn) -> s.Su
         if text and used and supported(text, [facts[n - 1] for n in used], 0.75):
             kept.append(s.SummarySentence(text=text, facts=used))
     return s.SummaryOut(outcome="answered" if kept else "not_supported", sentences=kept, left_out=len(result.sentences) - len(kept), run=run)
+
+
+def step_schema(tools: list[s.ToolSpec]) -> dict:
+    """One shape for each tool, so a model server that follows schemas cannot even write a wrong name."""
+    def one(properties: dict) -> dict:
+        return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
+    return {"anyOf": [*(one({"next": {"const": t.name}, "args": t.args}) for t in tools), one({"next": {"const": "stop"}, "reason": {"enum": list(s.STOP_REASONS)}})]}
+
+
+async def step(provider: Provider, prompt: Prompt, body: s.StepIn) -> s.StepOut:
+    """Chooses the next step. It cannot do anything: the API holds the tools."""
+    messages = [clean(m) for m in body.messages]
+    for m in messages:
+        if (decision := screen(m)) != "ok":
+            return s.StepOut(outcome="refused", reason=decision)
+    messages = [redact(m) for m in messages]
+    tools = [t.model_dump() for t in body.tools]
+    history = [h.model_dump() for h in body.history]
+    user = (f"Today: {body.today:%A %Y-%m-%d}\nTools:\n{json.dumps(tools)}\n\nMessages of the person, oldest first:\n{boxed(messages)}\n\n"
+            f"Steps so far:\n{boxed([json.dumps(h, ensure_ascii=False) for h in history]) or 'none'}\n\nThe next step:")
+    data = {"messages": messages, "today": body.today.isoformat(), "tools": tools, "history": history}
+    result, run = await ask(provider, prompt, user, data, s.ModelStep, step_schema(body.tools))
+    if result.next == "stop":
+        return s.StepOut(outcome="stop", reason=result.reason or "not_possible", run=run)
+    if result.next not in {t.name for t in body.tools} or len(json.dumps(result.args)) > 1000:
+        return s.StepOut(outcome="not_valid", run=run)
+    return s.StepOut(outcome="call", tool=result.next, args=result.args, run=run)
 
 
 async def embed(provider: Provider, texts: list[str]) -> s.EmbedOut:

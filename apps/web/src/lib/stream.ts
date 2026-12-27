@@ -18,7 +18,7 @@ export function useStream<E extends { type: string }>(onEvent: (e: E) => void) {
       let finished = false;
       await apiStream<E>(path, body, mine.signal, (e) => {
         if (mine.signal.aborted) return;
-        if (e.type === 'answer' || e.type === 'overview') finished = true;
+        if (e.type === 'answer' || e.type === 'overview' || e.type === 'run') finished = true;
         onEvent(e);
       });
       if (mine.signal.aborted) return false;

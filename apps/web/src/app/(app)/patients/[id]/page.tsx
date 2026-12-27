@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { AppointmentActions, BookDialog } from '@/components/booking';
 import { Consents } from '@/components/consents';
 import { Sharing } from '@/components/exchange';
+import { Helper } from '@/components/helper';
 import { Invoices } from '@/components/invoices';
 import { EditPatient } from '@/components/patient-list';
 import { ClinicalRecord } from '@/components/records';
@@ -26,7 +27,7 @@ export default function PatientPage() {
         <PageHead title={p.fullName} sub={`${p.mrn}, ${age(p.dateOfBirth, todayIn(timeZone))} years, born ${plainDate(p.dateOfBirth)}, ${p.sex === 'unknown' ? 'sex not known' : p.sex}${p.phone ? `, ${p.phone}` : ''}`}>
           {desk && <><Button onClick={() => setOpen('edit')}>Edit details</Button><Button kind="main" onClick={() => setOpen('book')}>Book appointment</Button></>}
         </PageHead>
-        {desk && <><Coming patientId={id} /><section className="mt-9"><h2 className="mb-1">Consent</h2><p className="mb-3 text-quiet">Change this only when the patient asks you to.</p><Consents patientId={id} /></section></>}
+        {desk && <><Coming patientId={id} /><section className="mt-9"><h2 className="mb-1">Appointment helper</h2><p className="mb-3 text-quiet">Say what the patient needs. The helper prepares it, and you decide.</p><Helper patientId={id} /></section><section className="mt-9"><h2 className="mb-1">Consent</h2><p className="mb-3 text-quiet">Change this only when the patient asks you to.</p><Consents patientId={id} /></section></>}
         {(role === 'doctor' || role === 'nurse') && <ClinicalRecord patientId={id} after={<Sharing patientId={id} />} />}
         {role === 'billing_officer' && <Invoices patientId={id} />}
         {open === 'book' && <BookDialog patientId={id} patientName={p.fullName} onClose={() => setOpen(null)} />}

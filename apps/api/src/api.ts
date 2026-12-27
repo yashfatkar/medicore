@@ -1,5 +1,9 @@
 import { Router } from 'express';
+import { mcpRoutes } from './agent/mcp.js';
+import { agentRoutes } from './agent/routes.js';
+import { createAgent } from './agent/run.js';
 import type { AiClient } from './ai/client.js';
+import { createGate } from './ai/gate.js';
 import { aiRoutes } from './ai/routes.js';
 import type { Analytics } from './analytics.js';
 import { createAuth, type AuthDeps } from './auth.js';
@@ -36,10 +40,13 @@ export function createApi(deps: AuthDeps & { analytics: Analytics; partner?: Par
   clinicalRoutes(route);
   billingRoutes(route);
   reportRoutes(route, deps.analytics);
-  aiRoutes(route, stream, { pool: deps.pool, ai: deps.ai, limiter: deps.limiter, perTenMinutes: deps.aiPerTenMinutes ?? 30 });
+  const gate = createGate({ pool: deps.pool, limiter: deps.limiter, perTenMinutes: deps.aiPerTenMinutes ?? 30 }), agent = createAgent(deps);
+  aiRoutes(route, stream, { pool: deps.pool, ai: deps.ai, gate });
+  agentRoutes(route, stream, { pool: deps.pool, gate, agent });
   exchangeRoutes(route, deps.partner, deps.logger);
 
   return Router()
     .use((_req, res, next) => { res.setHeader('cache-control', 'no-store'); next(); })
-    .use(webhookRoutes(deps.pool, deps.logger, deps.webhookSecret)).use(auth.router).use(secured);
+    .use(webhookRoutes(deps.pool, deps.logger, deps.webhookSecret)).use(auth.router)
+    .use(mcpRoutes({ ...deps, gate, agent, authenticate: auth.authenticate })).use(secured);
 }

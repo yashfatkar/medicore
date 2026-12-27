@@ -1,4 +1,5 @@
-from typing import Annotated, Literal
+from datetime import date
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
@@ -63,6 +64,35 @@ class SummaryOut(Model):
     run: Run
 
 
+class ToolSpec(Model):
+    name: Annotated[str, Field(pattern=r"^[a-z_]{3,60}$")]
+    description: Annotated[str, Field(max_length=500)]
+    args: dict[str, Any]
+
+
+class HistoryEntry(Model):
+    tool: Annotated[str, Field(max_length=60)]
+    args: dict[str, Any]
+    result: dict[str, Any]
+
+
+class StepIn(Model):
+    messages: Annotated[list[Annotated[str, Field(min_length=1, max_length=300)]], Field(min_length=1, max_length=8)]
+    today: date
+    tools: Annotated[list[ToolSpec], Field(min_length=1, max_length=12)]
+    history: Annotated[list[HistoryEntry], Field(max_length=16)] = []
+    prompt: str | None = None
+
+
+class StepOut(Model):
+    """The next step of the agent. The API checks it again before it does anything."""
+    outcome: Literal["call", "stop", "refused", "not_valid"]
+    tool: str | None = None
+    args: dict[str, Any] = {}
+    reason: str | None = None
+    run: Run | None = None
+
+
 class PrepareIn(Model):
     title: Annotated[str, Field(min_length=1, max_length=200)]
     text: Annotated[str, Field(max_length=200_000)]
@@ -119,3 +149,13 @@ class ModelSentence(BaseModel):
 class ModelSummary(BaseModel):
     model_config = ConfigDict(extra="forbid")
     sentences: Annotated[list[ModelSentence], Field(max_length=12)]
+
+
+STOP_REASONS = ("need_task", "need_doctor", "need_date", "which_appointment", "no_appointment", "no_free_time", "not_possible")
+
+
+class ModelStep(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    next: Annotated[str, Field(max_length=60)]
+    args: dict[str, Any] = {}
+    reason: Literal["need_task", "need_doctor", "need_date", "which_appointment", "no_appointment", "no_free_time", "not_possible"] | None = None

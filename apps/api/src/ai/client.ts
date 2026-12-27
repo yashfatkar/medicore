@@ -35,6 +35,7 @@ export const shapes = {
   question: z.object({ decision: z.enum(['ok', 'emergency', 'crisis', 'medical', 'records', 'instructions']), vector: z.array(z.number()).nullable(), embedModel: z.string().nullable(), minScore: z.number().nullable() }),
   answer: z.object({ outcome: z.enum(['answered', 'not_found', 'not_supported']), answer: z.string().max(2000), passages: z.array(z.number().int()), run }),
   summary: z.object({ outcome: z.enum(['answered', 'not_supported']), sentences: z.array(z.object({ text: z.string().max(600), facts: z.array(z.number().int()) })), leftOut: z.number().int(), run }),
+  step: z.object({ outcome: z.enum(['call', 'stop', 'refused', 'not_valid']), tool: z.string().max(60).nullable(), args: z.record(z.string(), z.unknown()), reason: z.string().max(40).nullable(), run: run.nullable() }),
   prepare: z.object({ chunks: z.array(z.object({ heading: z.string(), text: z.string(), hash: z.string(), flagged: z.boolean() })) }),
   embed: z.object({ embedModel: z.string(), vectors: z.array(z.array(z.number())) }),
   info: z.object({ ready: z.boolean(), provider: z.string(), chatModel: z.string(), embedModel: z.string(), prompts: z.array(z.object({ task: z.string(), version: z.string(), approved: z.boolean() })) }),

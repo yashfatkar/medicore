@@ -29,6 +29,8 @@ flowchart LR
 
 ## Decisions
 
+- **The agent proposes, a person acts.** Pages, agent and MCP use the same booking functions, so the same rules hold everywhere.
+
 - **Search stays in PostgreSQL, next to the access rules.** The AI service never decides who may see a text.
 
 - **The worker reads due work from PostgreSQL, not from a Redis queue.** An offer and its

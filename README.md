@@ -13,7 +13,7 @@ Hospital, appointment and patient care platform. **Synthetic data only.**
 | 5. Python processing and analytics | 05, 06 | Core work done (see limits below) |
 | 6. FHIR exchange and notifications | 08 | Core work done (see limits below) |
 | 7A. AI assistant, documents, overview, evaluation | all | Core work done (see limits below) |
-| 7B. Agent with approval, tools (MCP) | 07, 08 | Next |
+| 7B. Agent with approval, tools (MCP) | 07, 08 | Core work done (see limits below) |
 | 8-9 | the rest | Not started |
 
 ## Run it
@@ -35,6 +35,8 @@ You need Docker Desktop and Git.
 | Add 60 days of past visits for the reports | `docker compose run --rm seed-history` |
 | Load the sample documents for the assistant | `docker compose run --rm seed-knowledge` |
 | Measure the assistant | `docker compose run --rm ai-eval` |
+| See the agent and MCP step by step | `docker compose run --rm agent-demo` |
+| Measure the agent | `docker compose run --rm agent-eval` |
 | AI service tests | `docker compose run --rm --build ai-test` |
 | Read the simulated emails and SMS | open http://localhost:4010 |
 | Check the sample files and measure speed | `docker compose run --rm process-samples` |
@@ -77,6 +79,7 @@ Demo accounts are for local use. Never seed a public deployment.
 - [Architecture](docs/architecture.md)
 - [Screens (Assessment 01)](docs/frontend.md)
 - [AI assistant](docs/ai.md) and [its security](docs/ai-security.md)
+- [Appointment helper (agent) and MCP](docs/agent.md)
 - [FHIR exchange and messages (Assessment 08)](docs/interoperability.md)
 - [Data processing (Assessment 05)](docs/data-processing.md)
 - [Reports (Assessment 06)](docs/analytics.md)

@@ -9,6 +9,7 @@ from typing import Any, Protocol
 
 import httpx
 
+from ai.planner import plan
 from ai.settings import Settings
 from ai.text import sentences, words
 
@@ -69,7 +70,7 @@ class MockProvider:
         return out, Usage(sum(len(t.split()) for t in texts))
 
     async def chat(self, request: Request) -> tuple[Any, Usage]:
-        result = self._answer(request.data) if request.task == "answer" else self._summary(request.data)
+        result = {"answer": self._answer, "summary": self._summary, "agent": plan}[request.task](request.data)
         return result, Usage(len(request.user.split()) + len(request.system.split()), len(json.dumps(result).split()))
 
     @staticmethod
