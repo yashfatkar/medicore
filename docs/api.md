@@ -21,7 +21,7 @@ Base address: `http://localhost:4000/api/v1`. The full OpenAPI file comes in Par
 | 404 | Does not exist, or you may not know that it exists |
 | 409 | Conflicts with the current state, such as a taken slot |
 | 422 | Understood, but breaks a business rule |
-| 429 | Too many login attempts |
+| 429 | Too many login attempts or questions |
 | 503 | Reports, sharing or the other hospital are off, busy or not reachable; everything else keeps working |
 
 ## Endpoints
@@ -60,4 +60,9 @@ Base address: `http://localhost:4000/api/v1`. The full OpenAPI file comes in Par
 | GET `/patients/:id/outside-results` | treating doctor/nurse, with consent to share |
 | GET `/messages`, POST `/messages/:id/retry` | administrator |
 | POST `/webhooks/messages` | the message provider, with a valid signature |
+| POST `/assistant/questions` (answer in steps, see [AI](ai.md)) | logged in |
+| PUT `/assistant/runs/:id/feedback` | the person who asked |
+| POST `/patients/:id/overview` (answer in steps) | treating doctor/nurse, with consent for AI |
+| GET/POST `/documents`, GET/PUT `/documents/:id`, POST `/documents/:id/withdraw` | administrator |
+| GET `/ai/status`, PATCH `/ai/settings` | administrator |
 | GET `/audit-logs` | administrator |

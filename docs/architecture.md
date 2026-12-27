@@ -10,6 +10,9 @@ flowchart LR
   K[Worker] --> P
   K --> S[Sandbox: other hospital, email and SMS]
   A --> S
+  A --> I[AI service]
+  K --> I
+  I --> O[Ollama, optional]
   S -- signed delivery report --> A
 ```
 
@@ -18,12 +21,15 @@ flowchart LR
 | Next.js web | Nothing. It shows data and passes `/api/v1` on to the API |
 | Express API | All business data and every access decision |
 | Worker | Nothing. It moves expired waiting-list offers on, sends messages and shares records |
+| AI service | Nothing. It writes and checks answers from passages that the API sends |
 | Sandbox | Only training data in memory. It plays the outside services |
 | FastAPI analytics | Nothing. It calculates reports from data given to it |
 | PostgreSQL | System of record |
 | Redis | Temporary cache and job queues. Losing it must not lose business data |
 
 ## Decisions
+
+- **Search stays in PostgreSQL, next to the access rules.** The AI service never decides who may see a text.
 
 - **The worker reads due work from PostgreSQL, not from a Redis queue.** An offer and its
   expiry time are saved together, so a restart or a lost queue cannot forget one.

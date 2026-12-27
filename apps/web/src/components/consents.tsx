@@ -10,7 +10,7 @@ const SCOPES: { scope: ConsentScope; title: string; given: string; without: stri
   { scope: 'treatment', title: 'Treatment', given: 'Doctors, nurses and the lab giving care can open visits, prescriptions and lab work.', without: 'Doctors, nurses and the lab cannot open visits, prescriptions or lab work, even during a visit.' },
   { scope: 'data_sharing', title: 'Sharing with other hospitals', given: 'The doctor may send records to another hospital and ask it for results.', without: 'Records are not sent to other hospitals, and doctors cannot ask them for results.' },
   { scope: 'notifications', title: 'Messages', given: 'MediCore sends emails and SMS about appointments.', without: 'MediCore sends no messages.' },
-  { scope: 'ai_assistance', title: 'AI assistance', given: 'AI tools may use the records to help staff.', without: 'AI tools cannot use the records.' },
+  { scope: 'ai_assistance', title: 'AI assistance', given: 'The assistant may prepare a short overview of the records for the doctor or nurse giving care.', without: 'The assistant cannot use the records.' },
 ];
 
 export function Consents({ patientId }: { patientId: string }) {

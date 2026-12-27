@@ -15,6 +15,8 @@ React Hook Form with Zod for the larger forms.
 | Billing | Patients, bills, simulated payments |
 | Administration | Staff, departments, working hours, leave, reports, messages, file check, audit log |
 
+Everybody also has **Ask MediCore**. Doctors and nurses can prepare a patient overview.
+
 ## Decisions
 
 - **The API decides, the screen only guides.** Hiding a button is not security. Each rule

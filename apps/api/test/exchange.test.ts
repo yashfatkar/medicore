@@ -5,6 +5,7 @@ import pg from 'pg';
 import { pino } from 'pino';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createAi } from '../src/ai/client.js';
 import { createAnalytics } from '../src/analytics.js';
 import { createApi } from '../src/api.js';
 import { createApp } from '../src/app.js';
@@ -55,7 +56,7 @@ beforeAll(async () => {
   await rebuildDatabase();
   pool = new pg.Pool({ connectionString: appUrl, max: 20 });
   owner = new pg.Pool({ connectionString: ownerUrl });
-  const base = { pool, logger, analytics: createAnalytics({ logger }), limiter: memoryLimiter(), jwtSecret: 's'.repeat(40), cookieSecure: true, allowEarlyCheckIn: true };
+  const base = { pool, logger, analytics: createAnalytics({ logger }), ai: createAi({ logger }), limiter: memoryLimiter(), jwtSecret: 's'.repeat(40), cookieSecure: true, allowEarlyCheckIn: true };
   sandbox = createSandbox({ key });
   server = await new Promise<Server>((r) => { const s = sandbox.app.listen(0, '127.0.0.1', () => r(s)); });
   partner = { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, key, timeoutMs: 400 };

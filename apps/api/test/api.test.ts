@@ -5,6 +5,7 @@ import { pino } from 'pino';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
+import { createAi } from '../src/ai/client.js';
 import { createAnalytics } from '../src/analytics.js';
 import { createApi } from '../src/api.js';
 import { createApp } from '../src/app.js';
@@ -75,7 +76,7 @@ beforeAll(async () => {
   await new Promise<void>((r) => fakePython.listen(0, '127.0.0.1', r));
   const port = (fakePython.address() as { port: number }).port;
   analytics = createAnalytics({ url: `http://127.0.0.1:${port}`, key: 'k'.repeat(32), logger, timeoutMs: 300 });
-  app = createApp({ logger, checks: {}, api: createApi({ analytics, pool, logger, limiter: memoryLimiter(), jwtSecret, cookieSecure: true, allowEarlyCheckIn: true }) });
+  app = createApp({ logger, checks: {}, api: createApi({ analytics, ai: createAi({ logger }), pool, logger, limiter: memoryLimiter(), jwtSecret, cookieSecure: true, allowEarlyCheckIn: true }) });
 });
 afterAll(async () => { fakePython?.close(); await pool?.end(); await owner?.end(); });
 
@@ -369,7 +370,7 @@ describe('availability and leave', () => {
 
   it('opens check-in only on the day, and no-show only after the start', async () => {
     const logger = pino({ level: 'silent' });
-    const strict = createApp({ logger, checks: {}, api: createApi({ analytics, pool, logger, limiter: memoryLimiter(), jwtSecret, cookieSecure: true }) });
+    const strict = createApp({ logger, checks: {}, api: createApi({ analytics, ai: createAi({ logger }), pool, logger, limiter: memoryLimiter(), jwtSecret, cookieSecure: true }) });
     const id = await book();
     await as('reception.rohan', 'get', '/auth/me');
     for (const status of ['checked_in', 'no_show']) {

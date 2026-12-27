@@ -12,6 +12,10 @@ const schema = z.object({
   // The report service. Without both settings, reports are off and the rest works.
   ANALYTICS_URL: z.preprocess((v) => v || undefined, z.url().optional()),
   ANALYTICS_KEY: z.preprocess((v) => v || undefined, z.string().min(32).optional()),
+  // The AI service. Without both settings the assistant shows passages only.
+  AI_URL: z.preprocess((v) => v || undefined, z.url().optional()),
+  AI_KEY: z.preprocess((v) => v || undefined, z.string().min(32).optional()),
+  AI_QUESTIONS_PER_10_MINUTES: z.coerce.number().int().min(1).default(30),
   // The other hospital and the message provider. Without them, sharing and messages are off.
   PARTNER_URL: z.preprocess((v) => v || undefined, z.url().optional()),
   PARTNER_KEY: z.preprocess((v) => v || undefined, z.string().min(32).optional()),

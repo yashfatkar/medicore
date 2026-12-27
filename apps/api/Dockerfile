@@ -21,6 +21,8 @@ COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./
 COPY migrations ./migrations
+COPY knowledge ./knowledge
+COPY evals ./evals
 USER node
 EXPOSE 4000
 CMD ["node", "dist/server.js"]

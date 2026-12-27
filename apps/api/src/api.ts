@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import type { AiClient } from './ai/client.js';
+import { aiRoutes } from './ai/routes.js';
 import type { Analytics } from './analytics.js';
 import { createAuth, type AuthDeps } from './auth.js';
 import { one } from './db.js';
@@ -14,9 +16,9 @@ import type { PartnerSettings } from './partner.js';
 import { webhookRoutes } from './webhooks.js';
 
 /** Everything under /api/v1. */
-export function createApi(deps: AuthDeps & { analytics: Analytics; partner?: PartnerSettings; webhookSecret?: string }) {
+export function createApi(deps: AuthDeps & { analytics: Analytics; partner?: PartnerSettings; webhookSecret?: string; ai: AiClient; aiPerTenMinutes?: number }) {
   const auth = createAuth(deps);
-  const { router: secured, route } = protectedRoutes({ ...deps, authenticate: auth.authenticate });
+  const { router: secured, route, stream } = protectedRoutes({ ...deps, authenticate: auth.authenticate });
 
   route('get', '/auth/me', { action: 'auth.me', roles: 'any' }, async ({ db, me }) => {
     const user = await one(db, `SELECT u.email, h.name AS hospital, h.time_zone FROM users u JOIN hospitals h ON h.id = u.hospital_id
@@ -34,6 +36,7 @@ export function createApi(deps: AuthDeps & { analytics: Analytics; partner?: Par
   clinicalRoutes(route);
   billingRoutes(route);
   reportRoutes(route, deps.analytics);
+  aiRoutes(route, stream, { pool: deps.pool, ai: deps.ai, limiter: deps.limiter, perTenMinutes: deps.aiPerTenMinutes ?? 30 });
   exchangeRoutes(route, deps.partner, deps.logger);
 
   return Router()

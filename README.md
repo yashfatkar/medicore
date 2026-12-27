@@ -12,7 +12,8 @@ Hospital, appointment and patient care platform. **Synthetic data only.**
 | 4. Screens for each role | 01 | Core work done (see limits below) |
 | 5. Python processing and analytics | 05, 06 | Core work done (see limits below) |
 | 6. FHIR exchange and notifications | 08 | Core work done (see limits below) |
-| 7. AI assistant and extensions | all | Next |
+| 7A. AI assistant, documents, overview, evaluation | all | Core work done (see limits below) |
+| 7B. Agent with approval, tools (MCP) | 07, 08 | Next |
 | 8-9 | the rest | Not started |
 
 ## Run it
@@ -32,6 +33,9 @@ You need Docker Desktop and Git.
 | Walk through a full patient visit | `docker compose run --rm demo` |
 | API and database tests | `docker compose run --rm --build api-test` |
 | Add 60 days of past visits for the reports | `docker compose run --rm seed-history` |
+| Load the sample documents for the assistant | `docker compose run --rm seed-knowledge` |
+| Measure the assistant | `docker compose run --rm ai-eval` |
+| AI service tests | `docker compose run --rm --build ai-test` |
 | Read the simulated emails and SMS | open http://localhost:4010 |
 | Check the sample files and measure speed | `docker compose run --rm process-samples` |
 | Screen tests | `docker compose run --rm --build web-test` |
@@ -66,12 +70,13 @@ Demo accounts are for local use. Never seed a public deployment.
 - Reports use today's working hours, also for past weeks, because old hours are not kept.
 - The website uses the first role of an account; accounts with two roles are not supported on screen.
 - Browser tests (Playwright) join the project in Part 8.
-- The AI extensions come in Part 7.
+- The assistant starts in test mode, which copies sentences. A real model was not part of the automatic tests.
 
 ## Documents
 
 - [Architecture](docs/architecture.md)
 - [Screens (Assessment 01)](docs/frontend.md)
+- [AI assistant](docs/ai.md) and [its security](docs/ai-security.md)
 - [FHIR exchange and messages (Assessment 08)](docs/interoperability.md)
 - [Data processing (Assessment 05)](docs/data-processing.md)
 - [Reports (Assessment 06)](docs/analytics.md)

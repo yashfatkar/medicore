@@ -124,7 +124,49 @@ export function protectedRoutes({ pool, logger, authenticate }: ApiDeps) {
       }
     });
   }
-  return { router, route };
+
+  /**
+   * For answers that arrive in steps (one JSON object for each line). It holds no database connection while a slow
+   * model works. The handler does all checks first, then calls `begin`, which writes the audit entry.
+   */
+  function stream<P extends Schema | undefined = undefined, B extends Schema | undefined = undefined>(
+    path: string, spec: Omit<Spec<P, undefined, B>, 'query' | 'idempotent'>,
+    handler: (ctx: { me: Me; params: Out<P>; body: Out<B>; requestId: string; signal: AbortSignal; begin(about: About): Promise<void>; send(event: object): void }) => Promise<unknown>,
+  ) {
+    router.post(path, async (req: Request, res: Response) => {
+      const requestId = res.locals.requestId as string;
+      const me = await authenticate(req);
+      const left = new AbortController();
+      res.on('close', () => { if (!res.writableEnded) left.abort(); });
+      try {
+        if (spec.roles !== 'any' && !spec.roles.some((r) => me.roles.includes(r))) {
+          throw new Denied(403, 'FORBIDDEN', 'Your role does not allow this action', 'role_not_allowed');
+        }
+        await handler({
+          me, requestId, signal: left.signal,
+          params: (spec.params && parse(spec.params, req.params)) as Out<P>, body: (spec.body && parse(spec.body, req.body ?? {})) as Out<B>,
+          async begin(about) {
+            await audit(pool, me, spec.action, 'allowed', requestId, about);
+            res.status(200).setHeader('content-type', 'application/x-ndjson; charset=utf-8');
+            res.setHeader('cache-control', 'no-store, no-transform'); // must not be collected or compressed on the way
+            res.flushHeaders();
+          },
+          send(event) { if (!left.signal.aborted) res.write(`${JSON.stringify(event)}\n`); },
+        });
+        res.end();
+      } catch (err) {
+        if (err instanceof Denied) {
+          await audit(pool, me, spec.action, 'denied', requestId, { entityId: z.uuid().safeParse(req.params.id).data, ...err.target }, err.reason);
+          logger.warn({ requestId, action: spec.action, reason: err.reason, userId: me.userId }, 'access denied');
+        }
+        if (!res.headersSent) throw fromDatabase(err);
+        logger.error({ requestId, err }, 'stream failed');
+        res.end(`${JSON.stringify({ type: 'error', message: 'Something went wrong. Try again', requestId })}\n`);
+      }
+    });
+  }
+  return { router, route, stream };
 }
 export type Route = ReturnType<typeof protectedRoutes>['route'];
+export type Stream = ReturnType<typeof protectedRoutes>['stream'];
 export const idParam = z.object({ id: z.uuid() });

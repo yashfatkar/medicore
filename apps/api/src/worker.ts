@@ -3,6 +3,8 @@ import { writeFile } from 'node:fs/promises';
 import pg from 'pg';
 import { pino } from 'pino';
 import { z } from 'zod';
+import { createAi } from './ai/client.js';
+import { indexKnowledge } from './ai/knowledge.js';
 import { deliverExchanges } from './exchange.js';
 import { deliverMessages, queueReminders } from './messages.js';
 import { expireOffers } from './scheduling.js';
@@ -11,9 +13,10 @@ const optional = <T extends z.ZodType>(s: T) => z.preprocess((v) => v || undefin
 const env = z.object({
   DATABASE_URL: z.url(), LOG_LEVEL: z.string().default('info'), SWEEP_SECONDS: z.coerce.number().min(1).default(10),
   PARTNER_URL: optional(z.url()), PARTNER_KEY: optional(z.string().min(32)),
+  AI_URL: optional(z.url()), AI_KEY: optional(z.string().min(32)),
 }).safeParse(process.env);
 if (!env.success) throw new Error(`Invalid or missing environment settings: ${env.error.issues.map((i) => i.path.join('.')).join(', ')}`);
-const { LOG_LEVEL, DATABASE_URL, SWEEP_SECONDS, PARTNER_URL, PARTNER_KEY } = env.data;
+const { LOG_LEVEL, DATABASE_URL, SWEEP_SECONDS, PARTNER_URL, PARTNER_KEY, AI_URL, AI_KEY } = env.data;
 const logger = pino({ level: LOG_LEVEL, base: { service: 'worker' } });
 const pool = new pg.Pool({ connectionString: DATABASE_URL, max: 2, connectionTimeoutMillis: 5000 });
 pool.on('error', (err) => logger.error({ err }, 'idle database connection failed'));
@@ -27,6 +30,11 @@ if (PARTNER_URL && PARTNER_KEY) {
   jobs.messages = () => deliverMessages(pool, logger, partner);
   jobs.exchanges = () => deliverExchanges(pool, logger, partner);
 } else logger.warn('messages and record exchange are off: PARTNER_URL or PARTNER_KEY is missing');
+
+if (AI_URL && AI_KEY) {
+  const ai = createAi({ url: AI_URL, key: AI_KEY, logger });
+  jobs.knowledge = () => indexKnowledge(pool, logger, ai);
+}
 
 let stopping = false;
 let wake = () => {};

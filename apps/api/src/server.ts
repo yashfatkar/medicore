@@ -1,6 +1,7 @@
 import pg from 'pg';
 import { pino } from 'pino';
 import { createClient } from 'redis';
+import { createAi } from './ai/client.js';
 import { createAnalytics } from './analytics.js';
 import { createApi } from './api.js';
 import { createApp } from './app.js';
@@ -22,6 +23,7 @@ const app = createApp({
   logger,
   api: createApi({ pool, logger, limiter: redisLimiter(redis), jwtSecret: config.JWT_SECRET, cookieSecure: config.COOKIE_SECURE,
     analytics: createAnalytics({ url: config.ANALYTICS_URL, key: config.ANALYTICS_KEY, logger }),
+    ai: createAi({ url: config.AI_URL, key: config.AI_KEY, logger }), aiPerTenMinutes: config.AI_QUESTIONS_PER_10_MINUTES,
     partner: config.PARTNER_URL && config.PARTNER_KEY ? { url: config.PARTNER_URL, key: config.PARTNER_KEY } : undefined,
     webhookSecret: config.WEBHOOK_SECRET,
     allowEarlyCheckIn: config.ALLOW_EARLY_CHECK_IN }),

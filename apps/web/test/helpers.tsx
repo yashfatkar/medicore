@@ -22,6 +22,8 @@ export function fakeApi(answers: Record<string, Answer>) {
     const a = answers[key];
     const out = (typeof a === 'function' ? await a(body, url) : a) as { __status?: number } | undefined;
     if (out === undefined) return new Response(null, { status: 204 });
+    if ('__lines' in (out as object)) return new Response((out as unknown as { __lines: object[] }).__lines.map((l) => `${JSON.stringify(l)}\n`).join(''));
+    if (init.signal?.aborted) throw new DOMException('stopped', 'AbortError');
     const { __status = 200, ...json } = out as { __status?: number };
     return new Response(JSON.stringify(json), { status: __status });
   }));

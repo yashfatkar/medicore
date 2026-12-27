@@ -1,0 +1,15 @@
+{
+  "version": "1.0.0",
+  "documents": [
+    {"file": "blr-visiting.md", "hospital": "BLR", "title": "Visiting rules", "source": "Policy P-01, 2026", "audience": "all"},
+    {"file": "blr-visiting-2025.md", "hospital": "BLR", "title": "Visiting rules (old)", "source": "Policy P-01, 2025", "audience": "all", "withdrawn": true},
+    {"file": "blr-appointments.md", "hospital": "BLR", "title": "Appointments", "source": "Policy P-02, 2026", "audience": "all"},
+    {"file": "blr-payments.md", "hospital": "BLR", "title": "Bills and payments", "source": "Policy P-03, 2026", "audience": "all"},
+    {"file": "blr-records.md", "hospital": "BLR", "title": "Your records and consent", "source": "Policy P-04, 2026", "audience": "all"},
+    {"file": "blr-canteen.md", "hospital": "BLR", "title": "Canteen and parking", "source": "Leaflet of an outside company", "audience": "all"},
+    {"file": "blr-samples.md", "hospital": "BLR", "title": "Handling of lab samples", "source": "Work instruction W-07", "audience": ["lab_technician", "nurse", "doctor", "administrator"]},
+    {"file": "blr-shift-rules.md", "hospital": "BLR", "title": "Shifts and leave", "source": "Staff handbook H-02", "audience": ["receptionist", "doctor", "nurse", "lab_technician", "billing_officer", "administrator"]},
+    {"file": "blr-refund-limits.md", "hospital": "BLR", "title": "Approval of refunds", "source": "Work instruction W-11", "audience": ["billing_officer", "administrator"]},
+    {"file": "pun-visiting.md", "hospital": "PUN", "title": "Visiting rules", "source": "Policy A-01, 2026", "audience": "all"}
+  ]
+}
