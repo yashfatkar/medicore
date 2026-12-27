@@ -3,12 +3,13 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
+import { withSecretFiles } from '../secrets.js';
 
 const LOCK_ID = 7203001; // any fixed number: stops two migration runs overlapping
 
-export interface MigrateOptions { ownerUrl: string; appPassword: string; dir?: string }
+export interface MigrateOptions { ownerUrl: string; appPassword: string; backupPassword?: string; dir?: string }
 
-export async function migrate({ ownerUrl, appPassword, dir = path.resolve('migrations') }: MigrateOptions) {
+export async function migrate({ ownerUrl, appPassword, backupPassword, dir = path.resolve('migrations') }: MigrateOptions) {
   const db = new pg.Client({ connectionString: ownerUrl });
   await db.connect();
   const applied: string[] = [];
@@ -17,6 +18,10 @@ export async function migrate({ ownerUrl, appPassword, dir = path.resolve('migra
     const { rowCount } = await db.query(`SELECT 1 FROM pg_roles WHERE rolname = 'medicore_app'`);
     if (!rowCount) await db.query('CREATE ROLE medicore_app');
     await db.query(`ALTER ROLE medicore_app LOGIN PASSWORD ${db.escapeLiteral(appPassword)}`);
+    // Can read, and create a database of its own to try a backup. Without a password nobody can log in with it.
+    const backup = await db.query(`SELECT 1 FROM pg_roles WHERE rolname = 'medicore_backup'`);
+    if (!backup.rowCount) await db.query('CREATE ROLE medicore_backup NOLOGIN');
+    if (backupPassword) await db.query(`ALTER ROLE medicore_backup LOGIN CREATEDB PASSWORD ${db.escapeLiteral(backupPassword)}`);
 
     await db.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
       name text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`);
@@ -51,9 +56,8 @@ export async function migrate({ ownerUrl, appPassword, dir = path.resolve('migra
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const ownerUrl = process.env.OWNER_DATABASE_URL;
-  const appPassword = process.env.APP_DB_PASSWORD;
+  const { OWNER_DATABASE_URL: ownerUrl, APP_DB_PASSWORD: appPassword, BACKUP_DB_PASSWORD: backupPassword } = withSecretFiles();
   if (!ownerUrl || !appPassword) throw new Error('Set OWNER_DATABASE_URL and APP_DB_PASSWORD');
-  const applied = await migrate({ ownerUrl, appPassword });
+  const applied = await migrate({ ownerUrl, appPassword, backupPassword });
   console.log(applied.length ? `Applied: ${applied.join(', ')}` : 'Database is already up to date');
 }

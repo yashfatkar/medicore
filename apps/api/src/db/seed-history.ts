@@ -1,9 +1,10 @@
 // Adds 60 days of invented past visits to the Bangalore demo hospital, so that reports have something to show.
 import pg from 'pg';
 import { seedId } from './seed.js';
+import { withSecretFiles } from '../secrets.js';
 
 if (process.env.NODE_ENV === 'production') throw new Error('Refusing to add demo data in production');
-if (!process.env.OWNER_DATABASE_URL) throw new Error('Set OWNER_DATABASE_URL');
+if (!withSecretFiles().OWNER_DATABASE_URL) throw new Error('Set OWNER_DATABASE_URL');
 
 const id = (s: string) => seedId(`BLR:${s}`);
 const hospital = id('hospital');
@@ -12,7 +13,7 @@ const chance = (name: string) => parseInt(seedId(name).slice(0, 8), 16) / 0xffff
 const between = (name: string, low: number, high: number) => low + chance(name) * (high - low);
 const TESTS = [['GLU', 'Glucose', 'mg/dL', 75, 130, 70, 100, 3], ['HGB', 'Haemoglobin', 'g/dL', 11, 16, 12, 16, 6], ['CRE', 'Creatinine', 'mg/dL', 0.6, 1.4, 0.7, 1.3, 9]] as const;
 
-const db = new pg.Client({ connectionString: process.env.OWNER_DATABASE_URL });
+const db = new pg.Client({ connectionString: withSecretFiles().OWNER_DATABASE_URL });
 await db.connect();
 const add = async (table: string, row: Record<string, unknown>) => {
   const cols = Object.keys(row);

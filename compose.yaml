@@ -132,6 +132,7 @@ services:
       AI_EMBED_MODEL: ${AI_EMBED_MODEL:-nomic-embed-text}
       AI_MIN_SCORE: ${AI_MIN_SCORE:-}
       AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-120}
+      AI_DRILLS: "true"    # the broken prompt for the incident exercise. Off in production
     networks: [private]
     init: true
     mem_limit: 512m
@@ -256,6 +257,19 @@ services:
     networks: [private]
     depends_on:
       api: { condition: service_healthy }
+
+  # Plays six incidents. One alone: docker compose run --rm incident-drill node dist/ops/drill.js agent
+  incident-drill:
+    profiles: [tools]
+    image: ${API_IMAGE:-medicore-api}
+    command: [node, dist/ops/drill.js]
+    environment: { <<: *owner-env, NODE_ENV: development, DEMO_BASE_URL: "http://api:4000", SANDBOX_URL: "http://sandbox:4010", DEMO_PASSWORD: "${DEMO_PASSWORD:-}" }
+    networks: [private]
+    depends_on:
+      api: { condition: service_healthy }
+      worker: { condition: service_healthy }
+      sandbox: { condition: service_healthy }
+      ai: { condition: service_healthy }
 
   # Checks the sample files and prints the rejected rows.
   process-samples:

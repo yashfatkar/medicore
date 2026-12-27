@@ -8,6 +8,7 @@ export const ERRORS = {
   NOT_FOUND: [404, 'Does not exist, or you may not know that it exists'],
   METHOD_NOT_ALLOWED: [405, 'This address does not accept this method'],
   BODY_TOO_LARGE: [413, 'The request body is too large'],
+  TEMPORARILY_UNAVAILABLE: [503, 'The database does not answer. Nothing was saved. Try again in a moment'],
   INTERNAL_ERROR: [500, 'Something went wrong. Report the request id'],
   ALREADY_EXISTS: [409, 'A record with these details already exists'],
   INVALID_REFERENCE: [422, 'A linked record does not exist'],
@@ -92,8 +93,16 @@ export class Denied extends AppError {
 export const notFound = () => new Denied(404, 'NOT_FOUND', 'Record not found', 'not_found_in_hospital');
 export const conflict = (code: ErrorCode, message: string) => new AppError(409, code, message);
 
+/** The database is away or refuses connections. Nothing was saved, so trying again is safe. */
+export function isDatabaseDown(err: unknown): boolean {
+  const { code = '', message = '' } = (err ?? {}) as { code?: string; message?: string };
+  return /^(ECONNREFUSED|ECONNRESET|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|EPIPE|57P0[123]|53300|55000|08...)$/.test(code) || /timeout exceeded when trying to connect|Connection terminated/.test(message);
+}
+export const databaseDown = () => new AppError(503, 'TEMPORARILY_UNAVAILABLE', 'MediCore has a problem right now. Nothing was saved. Please try again in a moment');
+
 /** Turns a database rule violation into a safe, useful answer. */
 export function fromDatabase(err: unknown): unknown {
+  if (!(err instanceof AppError) && isDatabaseDown(err)) return databaseDown();
   const e = err as { code?: string; constraint?: string } | null;
   if (e?.constraint === 'appointments_no_patient_overlap') {
     return conflict('PATIENT_BUSY', 'The patient already has an appointment at this time');
@@ -103,6 +112,8 @@ export function fromDatabase(err: unknown): unknown {
     case '23P01': return conflict('SLOT_TAKEN', 'The doctor already has an appointment at this time');
     case '23505': return conflict('ALREADY_EXISTS', 'A record with these details already exists');
     case '23503': return new AppError(422, 'INVALID_REFERENCE', 'A linked record does not exist');
+    // Two changes blocked each other, also after several attempts. Nothing was saved.
+    case '40P01': case '40001': return databaseDown();
     case '23514': return new AppError(422, 'RULE_VIOLATION', 'The values break a data rule');
     default: return err;
   }

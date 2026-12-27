@@ -30,7 +30,15 @@ export async function whyNotWorking(db: Queryable, providerId: string, startsAt:
   return r.onLeave ? 'leave' : null;
 }
 
-export async function requireBookable(db: Queryable, hospitalId: string, providerId: string, startsAt: Time, endsAt: Time) {
+/**
+ * Bookings for one doctor (or one patient) go one after another. The rule in the database already prevents a double
+ * booking, but when many people insert overlapping times at once, they block each other, and some wait for a long time.
+ */
+const queueUp = (db: Queryable, id: string) => db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [id]);
+
+export async function requireBookable(db: Queryable, hospitalId: string, providerId: string, startsAt: Time, endsAt: Time, patientId?: string) {
+  await queueUp(db, providerId);
+  if (patientId) await queueUp(db, patientId); // always after the doctor, so that two bookings never wait for each other
   const doctor = await lockDoctor(db, hospitalId, providerId, 'booking');
   if (!doctor?.bookable) throw new AppError(422, 'NOT_A_DOCTOR', 'Choose an active doctor of this hospital');
   const problem = await whyNotWorking(db, providerId, startsAt, endsAt);
@@ -80,6 +88,7 @@ export interface FreedSlot { hospitalId: string; providerId: string; startsAt: D
 export async function offerSlot(db: pg.PoolClient, slot: FreedSlot): Promise<boolean> {
   // Too close to the start: nobody would have a fair chance to answer.
   if (slot.startsAt.getTime() < Date.now() + 2 * 3_600_000) return false;
+  await queueUp(db, slot.providerId);
   const doctor = await lockDoctor(db, slot.hospitalId, slot.providerId, 'booking');
   if (!doctor?.bookable || await whyNotWorking(db, slot.providerId, slot.startsAt, slot.endsAt)) return false;
 

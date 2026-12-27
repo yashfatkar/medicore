@@ -1,0 +1,226 @@
+# The production setup. Different from compose.yaml on purpose:
+#   HTTPS only, one open door, secrets as files, no demo accounts, no sandbox, no API documentation page,
+#   containers without rights, memory limits, daily encrypted backups. It has its own data and never touches the training system.
+# How to use it: docs/deployment.md
+name: medicore-prod
+
+x-locked: &locked
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 200
+  init: true
+  restart: unless-stopped
+  logging: { driver: local, options: { max-size: 20m, max-file: "5" } }
+
+services:
+  proxy:
+    <<: *locked
+    image: caddy:2.10-alpine
+    cap_add: [NET_BIND_SERVICE]
+    environment: { SITE_ADDRESS: "${PROD_SITE:-localhost}", HSTS_SECONDS: "${PROD_HSTS_SECONDS:-0}" }
+    # 127.0.0.1 is for trying it out. On a server: PROD_BIND=0.0.0.0, PROD_HTTP_PORT=80, PROD_HTTPS_PORT=443
+    ports: ["${PROD_BIND:-127.0.0.1}:${PROD_HTTP_PORT:-8080}:80", "${PROD_BIND:-127.0.0.1}:${PROD_HTTPS_PORT:-8443}:443"]
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy-data:/data", "caddy-config:/config"]
+    networks: [front]
+    mem_limit: 256m
+    depends_on: { web: { condition: service_healthy } }
+
+  web:
+    <<: *locked
+    image: ${WEB_IMAGE:-medicore-web}
+    tmpfs: [/tmp, "/app/.next/cache:uid=1000,gid=1000"]
+    networks: [front, middle]
+    mem_limit: 512m
+    healthcheck: &web-health
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    depends_on: { api: { condition: service_healthy } }
+
+  api:
+    <<: *locked
+    image: ${API_IMAGE:-medicore-api}
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET_FILE: /run/secrets/jwt_secret
+      ANALYTICS_URL: http://analytics:8000
+      ANALYTICS_KEY_FILE: /run/secrets/analytics_key
+      AI_URL: http://ai:8100
+      AI_KEY_FILE: /run/secrets/ai_key
+      PARTNER_URL: ${PROD_PARTNER_URL:-}
+      PARTNER_KEY_FILE: /run/secrets/partner_key
+      WEBHOOK_SECRET_FILE: /run/secrets/webhook_secret
+      COOKIE_SECURE: "true"
+      API_DOCS: "false"
+      ALLOW_EARLY_CHECK_IN: "false"
+    secrets: [database_url, jwt_secret, analytics_key, ai_key, partner_key, webhook_secret]
+    networks: [middle, data, services, outside]   # outside: reads results of the other hospital
+    mem_limit: 512m
+    stop_grace_period: 15s
+    healthcheck:
+      <<: *web-health
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4000/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    depends_on: { migrate: { condition: service_completed_successfully }, redis: { condition: service_healthy } }
+
+  worker:
+    <<: *locked
+    image: ${API_IMAGE:-medicore-api}
+    command: [node, dist/worker.js]
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url
+      AI_URL: http://ai:8100
+      AI_KEY_FILE: /run/secrets/ai_key
+      PARTNER_URL: ${PROD_PARTNER_URL:-}
+      PARTNER_KEY_FILE: /run/secrets/partner_key
+      ALERT_WEBHOOK_URL: ${PROD_ALERT_WEBHOOK_URL:-}
+    secrets: [database_url, ai_key, partner_key]
+    networks: [data, services, outside]   # outside: messages, the other hospital, alerts
+    mem_limit: 384m
+    healthcheck:
+      <<: *web-health
+      test: [CMD, node, -e, "process.exit(Date.now()-require('fs').statSync('/tmp/worker-alive').mtimeMs<120000?0:1)"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  ai:
+    <<: *locked
+    image: ${AI_IMAGE:-medicore-ai}
+    environment:
+      AI_PROVIDER: ${PROD_AI_PROVIDER:-mock}
+      AI_BASE_URL: ${PROD_AI_BASE_URL:-http://ollama:11434/v1}
+      AI_CHAT_MODEL: ${PROD_AI_CHAT_MODEL:-llama3.2:3b}
+      AI_EMBED_MODEL: ${PROD_AI_EMBED_MODEL:-nomic-embed-text}
+    secrets: [ai_key, ai_api_key]         # read from /run/secrets by itself
+    networks: [services]                  # no internet. A model outside needs "outside" here, and a decision about patient data
+    mem_limit: 512m
+    healthcheck:
+      <<: *web-health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8100/health', timeout=3)"]
+
+  analytics:
+    <<: *locked
+    image: ${ANALYTICS_IMAGE:-medicore-analytics}
+    environment: { ANALYTICS_KEY_FILE: /run/secrets/analytics_key }
+    secrets: [analytics_key]
+    networks: [services]
+    mem_limit: 512m
+    healthcheck:
+      <<: *web-health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+
+  postgres:
+    <<: *locked
+    image: postgres:16
+    init: false
+    tmpfs: [/tmp, /var/run/postgresql]
+    # Needed at the start, to become the user "postgres".
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment: { POSTGRES_USER: medicore_owner, POSTGRES_DB: medicore, POSTGRES_PASSWORD_FILE: /run/secrets/owner_db_password }
+    secrets: [owner_db_password]
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    networks: [data]
+    shm_size: 128m
+    mem_limit: 1g
+    stop_grace_period: 60s
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U medicore_owner -d medicore]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    <<: *locked
+    image: redis:7
+    command: [redis-server, --appendonly, "yes", --maxmemory, 200mb]
+    cap_add: [CHOWN, SETGID, SETUID]
+    volumes: ["redis-data:/data"]
+    networks: [data]
+    mem_limit: 256m
+    healthcheck: { test: [CMD, redis-cli, ping], interval: 5s, timeout: 3s, retries: 12 }
+
+  # Runs once at every start. The only running service with the owner login.
+  migrate:
+    <<: *locked
+    image: ${API_IMAGE:-medicore-api}
+    command: [node, dist/db/migrate.js]
+    restart: "no"
+    environment: { OWNER_DATABASE_URL_FILE: /run/secrets/owner_database_url, APP_DB_PASSWORD_FILE: /run/secrets/app_db_password, BACKUP_DB_PASSWORD_FILE: /run/secrets/backup_db_password }
+    secrets: [owner_database_url, app_db_password, backup_db_password]
+    networks: [data]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  # A backup every day, a restore check every 7 days. Its login can read, and change nothing.
+  backup: &backup
+    <<: *locked
+    image: postgres:16
+    entrypoint: [bash, /deploy/backup.sh]
+    command: [loop]
+    environment: { PGPASSWORD_FILE: /run/secrets/backup_db_password, BACKUP_KEEP: "${PROD_BACKUP_KEEP:-14}" }
+    secrets: [backup_db_password, backup_key]
+    volumes: ["./deploy:/deploy:ro", "backups:/backups"]
+    networks: [data]
+    mem_limit: 512m
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  # --- run on request only ---
+  restore:
+    <<: *backup
+    profiles: [tools]
+    restart: "no"
+    command: [restore]
+    environment: { PGUSER: medicore_owner, PGPASSWORD_FILE: /run/secrets/owner_db_password, CONFIRM: "${CONFIRM:-}", FILE: "${FILE:-}" }
+    secrets: [owner_db_password, backup_key]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  create-hospital:
+    <<: *locked
+    profiles: [tools]
+    image: ${API_IMAGE:-medicore-api}
+    restart: "no"
+    command: [node, dist/ops/create-hospital.js]
+    environment: { OWNER_DATABASE_URL_FILE: /run/secrets/owner_database_url, HOSPITAL_CODE: "${HOSPITAL_CODE:-}", HOSPITAL_NAME: "${HOSPITAL_NAME:-}", ADMIN_EMAIL: "${ADMIN_EMAIL:-}", ADMIN_NAME: "${ADMIN_NAME:-}" }
+    secrets: [owner_database_url]
+    networks: [data]
+
+  # Only for a demonstration with invented people. Never on a system with real ones.
+  demo-data:
+    <<: *locked
+    profiles: [tools]
+    image: ${API_IMAGE:-medicore-api}
+    restart: "no"
+    command: [sh, -c, "node dist/db/seed.js && node dist/db/seed-knowledge.js"]
+    environment: { NODE_ENV: development, OWNER_DATABASE_URL_FILE: /run/secrets/owner_database_url, DEMO_PASSWORD: "${DEMO_PASSWORD:-}" }
+    secrets: [owner_database_url]
+    networks: [data]
+
+networks:
+  front: {}
+  middle: { internal: true }     # web and api
+  data: { internal: true }       # database and cache: no way to the internet
+  services: { internal: true }   # reports and AI
+  outside: {}
+
+volumes:
+  postgres-data:
+  redis-data:
+  backups:
+  caddy-data:
+  caddy-config:
+
+secrets:
+  owner_db_password: { file: ./secrets/owner_db_password }
+  owner_database_url: { file: ./secrets/owner_database_url }
+  app_db_password: { file: ./secrets/app_db_password }
+  database_url: { file: ./secrets/database_url }
+  backup_db_password: { file: ./secrets/backup_db_password }
+  backup_key: { file: ./secrets/backup_key }
+  jwt_secret: { file: ./secrets/jwt_secret }
+  analytics_key: { file: ./secrets/analytics_key }
+  ai_key: { file: ./secrets/ai_key }
+  ai_api_key: { file: ./secrets/ai_api_key }
+  partner_key: { file: ./secrets/partner_key }
+  webhook_secret: { file: ./secrets/webhook_secret }

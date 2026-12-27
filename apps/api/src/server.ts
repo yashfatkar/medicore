@@ -6,6 +6,7 @@ import { createAnalytics } from './analytics.js';
 import { createApi } from './api.js';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
+import { createStats } from './ops/stats.js';
 import { redisLimiter } from './rate-limit.js';
 
 const config = loadConfig();
@@ -19,8 +20,11 @@ redis.on('error', (err) => logger.warn({ err }, 'redis connection problem'));
 // Keeps retrying in the background; /ready reports "down" until it connects.
 redis.connect().catch((err) => logger.warn({ err }, 'redis not connected'));
 
+const stats = createStats(pool, logger);
+setInterval(() => void stats.flush(), 15_000).unref();
+
 const app = createApp({
-  logger,
+  logger, onRequest: stats.record,
   api: createApi({ pool, logger, limiter: redisLimiter(redis), jwtSecret: config.JWT_SECRET, cookieSecure: config.COOKIE_SECURE,
     analytics: createAnalytics({ url: config.ANALYTICS_URL, key: config.ANALYTICS_KEY, logger }),
     ai: createAi({ url: config.AI_URL, key: config.AI_KEY, logger }), aiPerTenMinutes: config.AI_QUESTIONS_PER_10_MINUTES,
@@ -41,6 +45,7 @@ function shutdown(signal: string) {
   logger.info({ signal }, 'shutting down');
   setTimeout(() => process.exit(1), 10_000).unref();
   server.close(async () => {
+    await stats.flush();
     await pool.end().catch(() => {});
     redis.destroy();
     process.exit(0);

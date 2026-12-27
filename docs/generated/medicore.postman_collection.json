@@ -2762,6 +2762,31 @@
       ]
     },
     {
+      "name": "Operations",
+      "item": [
+        {
+          "name": "State of the system",
+          "request": {
+            "method": "GET",
+            "description": "Alerts, requests of the last hour, queues, use of AI, and backups. No patient data.\n\n**Who:** administrator\n\n**Audit entry:** `ops.status`",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ops/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ops",
+                "status"
+              ],
+              "query": [],
+              "variable": []
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "FHIR exchange",
       "item": [
         {

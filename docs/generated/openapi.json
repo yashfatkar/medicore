@@ -62,6 +62,9 @@
       "name": "Appointment helper"
     },
     {
+      "name": "Operations"
+    },
+    {
       "name": "FHIR exchange"
     },
     {
@@ -268,6 +271,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -298,6 +316,21 @@
                 "examples": {
                   "UNAUTHENTICATED": {
                     "$ref": "#/components/examples/UNAUTHENTICATED"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -430,6 +463,21 @@
                 "examples": {
                   "FORBIDDEN": {
                     "$ref": "#/components/examples/FORBIDDEN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -575,6 +623,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -680,6 +743,21 @@
                 "examples": {
                   "NOT_FOUND": {
                     "$ref": "#/components/examples/NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -819,6 +897,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -924,6 +1017,21 @@
                 "examples": {
                   "NOT_FOUND": {
                     "$ref": "#/components/examples/NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -1068,6 +1176,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -1170,6 +1293,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1219,6 +1357,21 @@
                 "examples": {
                   "UNAUTHENTICATED": {
                     "$ref": "#/components/examples/UNAUTHENTICATED"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -1336,6 +1489,21 @@
                 "examples": {
                   "ALREADY_EXISTS": {
                     "$ref": "#/components/examples/ALREADY_EXISTS"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -1467,6 +1635,21 @@
                 "examples": {
                   "FORBIDDEN": {
                     "$ref": "#/components/examples/FORBIDDEN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -1632,6 +1815,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1774,6 +1972,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1899,6 +2112,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1988,6 +2216,21 @@
                 "examples": {
                   "NOT_FOUND": {
                     "$ref": "#/components/examples/NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -2158,6 +2401,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2311,6 +2569,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2417,6 +2690,21 @@
                 "examples": {
                   "NOT_FOUND": {
                     "$ref": "#/components/examples/NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -2577,6 +2865,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -2729,6 +3032,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2814,6 +3132,21 @@
                 "examples": {
                   "NOT_FOUND": {
                     "$ref": "#/components/examples/NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -2985,6 +3318,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -3129,6 +3477,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -3249,6 +3612,21 @@
                   },
                   "OFFER_EXPIRED": {
                     "$ref": "#/components/examples/OFFER_EXPIRED"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -3374,6 +3752,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -3475,6 +3868,21 @@
                 "examples": {
                   "INVALID_TRANSITION": {
                     "$ref": "#/components/examples/INVALID_TRANSITION"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -3677,6 +4085,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -3862,6 +4285,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -3966,6 +4404,21 @@
                 "examples": {
                   "NOT_FOUND": {
                     "$ref": "#/components/examples/NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -4118,6 +4571,21 @@
                   },
                   "TOO_EARLY": {
                     "$ref": "#/components/examples/TOO_EARLY"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -4299,6 +4767,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -4435,6 +4918,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -4541,6 +5039,21 @@
                 "examples": {
                   "NOT_FOUND": {
                     "$ref": "#/components/examples/NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -4688,6 +5201,21 @@
                 "examples": {
                   "ENCOUNTER_CLOSED": {
                     "$ref": "#/components/examples/ENCOUNTER_CLOSED"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -4852,6 +5380,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -4974,6 +5517,21 @@
                 "examples": {
                   "ENCOUNTER_CLOSED": {
                     "$ref": "#/components/examples/ENCOUNTER_CLOSED"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -5103,6 +5661,21 @@
                   },
                   "ENCOUNTER_HAS_RECORDS": {
                     "$ref": "#/components/examples/ENCOUNTER_HAS_RECORDS"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -5268,6 +5841,21 @@
                   },
                   "ALREADY_EXISTS": {
                     "$ref": "#/components/examples/ALREADY_EXISTS"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -5461,6 +6049,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -5621,6 +6224,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -5747,6 +6365,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -5869,6 +6502,21 @@
                 "examples": {
                   "INVALID_TRANSITION": {
                     "$ref": "#/components/examples/INVALID_TRANSITION"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -6030,6 +6678,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -6171,6 +6834,21 @@
                 "examples": {
                   "FORBIDDEN": {
                     "$ref": "#/components/examples/FORBIDDEN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -6336,6 +7014,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -6455,6 +7148,21 @@
                 "examples": {
                   "INVALID_TRANSITION": {
                     "$ref": "#/components/examples/INVALID_TRANSITION"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -6581,6 +7289,21 @@
                 "examples": {
                   "INVALID_TRANSITION": {
                     "$ref": "#/components/examples/INVALID_TRANSITION"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -6783,6 +7506,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -6976,6 +7714,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -7078,6 +7831,21 @@
                 "examples": {
                   "NOT_FOUND": {
                     "$ref": "#/components/examples/NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -7238,6 +8006,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -7369,6 +8152,21 @@
                 "examples": {
                   "EMPTY_INVOICE": {
                     "$ref": "#/components/examples/EMPTY_INVOICE"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -7558,6 +8356,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -7674,13 +8487,16 @@
             }
           },
           "503": {
-            "description": "- `REPORTS_OFF`: Reports are switched off\n- `REPORTS_BUSY`: Other reports are running\n- `REPORTS_UNAVAILABLE`: The report service does not answer",
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment\n- `REPORTS_OFF`: Reports are switched off\n- `REPORTS_BUSY`: Other reports are running\n- `REPORTS_UNAVAILABLE`: The report service does not answer",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 },
                 "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  },
                   "REPORTS_OFF": {
                     "$ref": "#/components/examples/REPORTS_OFF"
                   },
@@ -7809,13 +8625,16 @@
             }
           },
           "503": {
-            "description": "- `REPORTS_OFF`: Reports are switched off\n- `REPORTS_BUSY`: Other reports are running\n- `REPORTS_UNAVAILABLE`: The report service does not answer",
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment\n- `REPORTS_OFF`: Reports are switched off\n- `REPORTS_BUSY`: Other reports are running\n- `REPORTS_UNAVAILABLE`: The report service does not answer",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 },
                 "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  },
                   "REPORTS_OFF": {
                     "$ref": "#/components/examples/REPORTS_OFF"
                   },
@@ -7944,13 +8763,16 @@
             }
           },
           "503": {
-            "description": "- `REPORTS_OFF`: Reports are switched off\n- `REPORTS_BUSY`: Other reports are running\n- `REPORTS_UNAVAILABLE`: The report service does not answer",
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment\n- `REPORTS_OFF`: Reports are switched off\n- `REPORTS_BUSY`: Other reports are running\n- `REPORTS_UNAVAILABLE`: The report service does not answer",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 },
                 "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  },
                   "REPORTS_OFF": {
                     "$ref": "#/components/examples/REPORTS_OFF"
                   },
@@ -8079,13 +8901,16 @@
             }
           },
           "503": {
-            "description": "- `REPORTS_OFF`: Reports are switched off\n- `REPORTS_BUSY`: Other reports are running\n- `REPORTS_UNAVAILABLE`: The report service does not answer",
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment\n- `REPORTS_OFF`: Reports are switched off\n- `REPORTS_BUSY`: Other reports are running\n- `REPORTS_UNAVAILABLE`: The report service does not answer",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 },
                 "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  },
                   "REPORTS_OFF": {
                     "$ref": "#/components/examples/REPORTS_OFF"
                   },
@@ -8234,13 +9059,16 @@
             }
           },
           "503": {
-            "description": "- `REPORTS_OFF`: Reports are switched off\n- `REPORTS_BUSY`: Other reports are running\n- `REPORTS_UNAVAILABLE`: The report service does not answer",
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment\n- `REPORTS_OFF`: Reports are switched off\n- `REPORTS_BUSY`: Other reports are running\n- `REPORTS_UNAVAILABLE`: The report service does not answer",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 },
                 "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  },
                   "REPORTS_OFF": {
                     "$ref": "#/components/examples/REPORTS_OFF"
                   },
@@ -8354,13 +9182,16 @@
             }
           },
           "503": {
-            "description": "- `ASSISTANT_OFF`: The assistant is switched off\n- `ASSISTANT_BUDGET`: The assistant has reached its limit for today",
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment\n- `ASSISTANT_OFF`: The assistant is switched off\n- `ASSISTANT_BUDGET`: The assistant has reached its limit for today",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 },
                 "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  },
                   "ASSISTANT_OFF": {
                     "$ref": "#/components/examples/ASSISTANT_OFF"
                   },
@@ -8494,13 +9325,16 @@
             }
           },
           "503": {
-            "description": "- `ASSISTANT_OFF`: The assistant is switched off\n- `ASSISTANT_BUDGET`: The assistant has reached its limit for today",
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment\n- `ASSISTANT_OFF`: The assistant is switched off\n- `ASSISTANT_BUDGET`: The assistant has reached its limit for today",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 },
                 "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  },
                   "ASSISTANT_OFF": {
                     "$ref": "#/components/examples/ASSISTANT_OFF"
                   },
@@ -8607,6 +9441,21 @@
                 "examples": {
                   "NOT_FOUND": {
                     "$ref": "#/components/examples/NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -8751,6 +9600,21 @@
                 "examples": {
                   "FORBIDDEN": {
                     "$ref": "#/components/examples/FORBIDDEN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -8917,6 +9781,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -9018,6 +9897,21 @@
                 "examples": {
                   "NOT_FOUND": {
                     "$ref": "#/components/examples/NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -9212,6 +10106,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -9301,6 +10210,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -9362,6 +10286,21 @@
                 "examples": {
                   "FORBIDDEN": {
                     "$ref": "#/components/examples/FORBIDDEN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -9523,13 +10462,16 @@
             }
           },
           "503": {
-            "description": "- `ASSISTANT_UNAVAILABLE`: The AI service does not answer",
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment\n- `ASSISTANT_UNAVAILABLE`: The AI service does not answer",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 },
                 "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  },
                   "ASSISTANT_UNAVAILABLE": {
                     "$ref": "#/components/examples/ASSISTANT_UNAVAILABLE"
                   }
@@ -9672,13 +10614,16 @@
             }
           },
           "503": {
-            "description": "- `HELPER_OFF`: The appointment helper is switched off\n- `ASSISTANT_OFF`: The assistant is switched off\n- `ASSISTANT_BUDGET`: The assistant has reached its limit for today",
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment\n- `HELPER_OFF`: The appointment helper is switched off\n- `ASSISTANT_OFF`: The assistant is switched off\n- `ASSISTANT_BUDGET`: The assistant has reached its limit for today",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 },
                 "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  },
                   "HELPER_OFF": {
                     "$ref": "#/components/examples/HELPER_OFF"
                   },
@@ -9854,13 +10799,16 @@
             }
           },
           "503": {
-            "description": "- `HELPER_OFF`: The appointment helper is switched off\n- `ASSISTANT_OFF`: The assistant is switched off\n- `ASSISTANT_BUDGET`: The assistant has reached its limit for today",
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment\n- `HELPER_OFF`: The appointment helper is switched off\n- `ASSISTANT_OFF`: The assistant is switched off\n- `ASSISTANT_BUDGET`: The assistant has reached its limit for today",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 },
                 "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  },
                   "HELPER_OFF": {
                     "$ref": "#/components/examples/HELPER_OFF"
                   },
@@ -9986,6 +10934,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -10088,6 +11051,21 @@
                 "examples": {
                   "NOT_FOUND": {
                     "$ref": "#/components/examples/NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -10245,13 +11223,16 @@
             }
           },
           "503": {
-            "description": "- `HELPER_OFF`: The appointment helper is switched off",
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment\n- `HELPER_OFF`: The appointment helper is switched off",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 },
                 "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  },
                   "HELPER_OFF": {
                     "$ref": "#/components/examples/HELPER_OFF"
                   }
@@ -10415,6 +11396,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -10516,6 +11512,101 @@
                 "examples": {
                   "INVALID_TRANSITION": {
                     "$ref": "#/components/examples/INVALID_TRANSITION"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ops/status": {
+      "get": {
+        "operationId": "getOpsStatus",
+        "tags": [
+          "Operations"
+        ],
+        "summary": "State of the system",
+        "description": "Alerts, requests of the last hour, queues, use of AI, and backups. No patient data.\n\n**Who:** administrator\n\n**Audit entry:** `ops.status`",
+        "x-roles": [
+          "administrator"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OpsStatus"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "- `UNAUTHENTICATED`: No login, or it has ended. Refresh the token or log in again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "UNAUTHENTICATED": {
+                    "$ref": "#/components/examples/UNAUTHENTICATED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "- `FORBIDDEN`: Your role does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "FORBIDDEN": {
+                    "$ref": "#/components/examples/FORBIDDEN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -10700,13 +11791,16 @@
             }
           },
           "503": {
-            "description": "- `EXCHANGE_OFF`: Exchange with other hospitals is switched off",
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment\n- `EXCHANGE_OFF`: Exchange with other hospitals is switched off",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 },
                 "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  },
                   "EXCHANGE_OFF": {
                     "$ref": "#/components/examples/EXCHANGE_OFF"
                   }
@@ -10871,6 +11965,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -10985,13 +12094,16 @@
             }
           },
           "503": {
-            "description": "- `EXCHANGE_OFF`: Exchange with other hospitals is switched off\n- `EXCHANGE_BUSY`: Other requests to the other hospital are running\n- `PARTNER_UNAVAILABLE`: The other hospital does not answer",
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment\n- `EXCHANGE_OFF`: Exchange with other hospitals is switched off\n- `EXCHANGE_BUSY`: Other requests to the other hospital are running\n- `PARTNER_UNAVAILABLE`: The other hospital does not answer",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 },
                 "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  },
                   "EXCHANGE_OFF": {
                     "$ref": "#/components/examples/EXCHANGE_OFF"
                   },
@@ -11178,6 +12290,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -11294,6 +12421,21 @@
                 "examples": {
                   "INVALID_TRANSITION": {
                     "$ref": "#/components/examples/INVALID_TRANSITION"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `TEMPORARILY_UNAVAILABLE`: The database does not answer. Nothing was saved. Try again in a moment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "TEMPORARILY_UNAVAILABLE": {
+                    "$ref": "#/components/examples/TEMPORARILY_UNAVAILABLE"
                   }
                 }
               }
@@ -13517,6 +14659,296 @@
         ],
         "additionalProperties": false
       },
+      "OpsStatus": {
+        "type": "object",
+        "properties": {
+          "alerts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "rule": {
+                  "type": "string"
+                },
+                "level": {
+                  "type": "string",
+                  "enum": [
+                    "warning",
+                    "critical"
+                  ]
+                },
+                "value": {
+                  "type": "number"
+                },
+                "threshold": {
+                  "type": "number"
+                },
+                "action": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "openedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "lastSeenAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "resolvedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "wholeSystem": {
+                  "type": "boolean"
+                },
+                "person": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "rule",
+                "level",
+                "value",
+                "threshold",
+                "action",
+                "openedAt",
+                "lastSeenAt",
+                "resolvedAt",
+                "wholeSystem",
+                "person"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "area": {
+                  "type": "string"
+                },
+                "requests": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "errors": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "averageMs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "slowestMs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "area",
+                "requests",
+                "errors",
+                "averageMs",
+                "slowestMs"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "queues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "enum": [
+                    "messages",
+                    "exchanges",
+                    "approvals"
+                  ]
+                },
+                "waiting": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "oldest": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "waiting",
+                "oldest"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "ai": {
+            "type": "object",
+            "properties": {
+              "uses": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "fallbacks": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "foundNothing": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "medianMs": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "p90Ms": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "tokens": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "uses",
+              "fallbacks",
+              "failed",
+              "foundNothing",
+              "medianMs",
+              "p90Ms",
+              "tokens"
+            ],
+            "additionalProperties": false
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "used": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "failed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "name",
+                "used",
+                "failed"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "backups": {
+            "type": "object",
+            "properties": {
+              "lastBackup": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lastRestoreCheck": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "lastBackup",
+              "lastRestoreCheck"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "alerts",
+          "requests",
+          "queues",
+          "ai",
+          "tools",
+          "backups"
+        ],
+        "additionalProperties": false
+      },
       "OutsideResults": {
         "type": "object",
         "properties": {
@@ -14407,6 +15839,15 @@
           "error": {
             "code": "BODY_TOO_LARGE",
             "message": "The request body is too large",
+            "requestId": "c0ffee00-0000-4000-8000-000000000000"
+          }
+        }
+      },
+      "TEMPORARILY_UNAVAILABLE": {
+        "value": {
+          "error": {
+            "code": "TEMPORARILY_UNAVAILABLE",
+            "message": "The database does not answer. Nothing was saved. Try again in a moment",
             "requestId": "c0ffee00-0000-4000-8000-000000000000"
           }
         }

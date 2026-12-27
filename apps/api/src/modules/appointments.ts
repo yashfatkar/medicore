@@ -32,7 +32,7 @@ const times = <S extends z.ZodRawShape>(more: S) => z.strictObject({ ...more, st
 type Period = { startsAt: string; endsAt: string };
 export async function bookAppointment(db: pg.PoolClient, me: Me, body: Period & { patientId: string; providerId: string; reason?: string }): Promise<Reply> {
   await requirePatientAccess(db, me, body.patientId, 'scheduling');
-  await requireBookable(db, me.hospitalId, body.providerId, body.startsAt, body.endsAt);
+  await requireBookable(db, me.hospitalId, body.providerId, body.startsAt, body.endsAt, body.patientId);
   // The database refuses an overlap; see docs/database.md.
   const a = await one(db, `INSERT INTO appointments (hospital_id, patient_id, provider_id, starts_at, ends_at, reason, created_by)
     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
@@ -69,7 +69,7 @@ export async function moveAppointment(db: pg.PoolClient, me: Me, id: string, bod
   if (!a) throw notFound();
   await requirePatientAccess(db, me, a.patientId, 'scheduling');
   if (a.status !== 'booked') throw conflict('INVALID_TRANSITION', `Cannot move a ${a.status} appointment`);
-  await requireBookable(db, me.hospitalId, a.providerId, body.startsAt, body.endsAt);
+  await requireBookable(db, me.hospitalId, a.providerId, body.startsAt, body.endsAt, a.patientId);
   await db.query('UPDATE appointments SET starts_at = $2, ends_at = $3 WHERE id = $1', [id, body.startsAt, body.endsAt]);
   await notify(db, 'moved', id);
   await offerSlot(db, a as unknown as FreedSlot); // the old time is free now

@@ -15,7 +15,7 @@ Hospital, appointment and patient care platform. **Synthetic data only.**
 | 7A. AI assistant, documents, overview, evaluation | all | Core work done (see limits below) |
 | 7B. Agent with approval, tools (MCP) | 07, 08 | Core work done (see limits below) |
 | 8. Pipeline, tests, API documentation | 11, 12, 13 | Core work done (see limits below) |
-| 9. Deployment and incident | 14, 15 | Next |
+| 9. Deployment and incidents | 14, 15 | Core work done (see limits below) |
 
 ## Run it
 
@@ -37,6 +37,7 @@ You need Docker Desktop and Git.
 | Load the sample documents for the assistant | `docker compose run --rm seed-knowledge` |
 | Measure the assistant | `docker compose run --rm ai-eval` |
 | See the agent and MCP step by step | `docker compose run --rm agent-demo` |
+| Incident exercise | `docker compose run --rm incident-drill` |
 | Measure the agent | `docker compose run --rm agent-eval` |
 | AI service tests | `docker compose run --rm --build ai-test` |
 | Read the simulated emails and SMS | open http://localhost:4010 |
@@ -87,6 +88,9 @@ Demo accounts are for local use. Never seed a public deployment.
 - [Reports (Assessment 06)](docs/analytics.md)
 - [API (Assessments 02 and 13)](docs/api.md), and <http://localhost:4000/api/v1/docs> while it runs
 - [Testing (Assessment 12)](docs/testing.md)
+- [Secure deployment (Assessment 14)](docs/deployment.md)
+- [Operations and runbook](docs/operations.md), [incident reports (Assessment 15)](docs/incident-report.md)
+- **[Submission and live review](docs/submission.md)**
 - [Pipeline (Assessment 11)](docs/ci-cd.md)
 - [Workflow and waiting list (Assessment 07)](docs/workflow.md)
 - [Security (Assessment 04)](docs/security.md)

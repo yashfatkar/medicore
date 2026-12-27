@@ -28,7 +28,7 @@ from ai.providers import Provider, ProviderProblem, create_provider
 from ai.settings import Settings, get_settings
 
 log = logging.getLogger("medicore.ai")
-PROMPTS = load_prompts()  # a broken prompt folder stops the start, not an answer later
+PROMPTS = load_prompts(drills=get_settings().drills)  # a broken prompt folder stops the start, not an answer later
 
 
 @asynccontextmanager

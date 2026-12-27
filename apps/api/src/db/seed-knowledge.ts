@@ -6,6 +6,7 @@ import pg from 'pg';
 import { z } from 'zod';
 import { contentHash } from '../ai/knowledge.js';
 import { seedId } from './seed.js';
+import { withSecretFiles } from '../secrets.js';
 
 const ALL = ['patient', 'receptionist', 'doctor', 'nurse', 'lab_technician', 'billing_officer', 'administrator'] as const;
 const manifest = z.strictObject({ version: z.string(), documents: z.array(z.strictObject({
@@ -34,7 +35,8 @@ export async function seedKnowledge(ownerUrl: string, dir = path.resolve('knowle
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (process.env.NODE_ENV === 'production') throw new Error('Refusing to add demo documents in production');
-  if (!process.env.OWNER_DATABASE_URL) throw new Error('Set OWNER_DATABASE_URL');
-  const n = await seedKnowledge(process.env.OWNER_DATABASE_URL);
+  const url = withSecretFiles().OWNER_DATABASE_URL;
+  if (!url) throw new Error('Set OWNER_DATABASE_URL');
+  const n = await seedKnowledge(url);
   console.log(n ? `Added ${n} sample documents. The worker prepares them in a moment` : 'The sample documents are already there');
 }

@@ -100,3 +100,10 @@ def test_file_check() -> None:
     wrong = client.post("/v1/files/appointments/check", content=data, headers=HEAD)
     assert wrong.status_code == 422 and "Missing columns" in wrong.text
     assert client.post("/v1/files/other/check", content=data, headers=HEAD).status_code == 422
+
+
+def test_the_key_can_come_from_a_file(tmp_path, monkeypatch):
+    from app.main import settings_key
+    (tmp_path / "key").write_text("f" * 40 + "\n")
+    monkeypatch.setenv("ANALYTICS_KEY_FILE", str(tmp_path / "key"))
+    assert settings_key() == "f" * 40

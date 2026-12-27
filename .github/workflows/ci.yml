@@ -41,6 +41,8 @@ jobs:
         run: |
           actionlint
           bash scripts/new-env.sh && docker compose --profile tools --profile ollama config --quiet
+          node scripts/new-secrets.mjs && docker compose -f compose.prod.yaml --profile tools config --quiet
+          bash -n deploy/backup.sh scripts/check-migrations.sh scripts/check-production.sh
       - name: Documentation is up to date
         run: npm run --prefix apps/api docs:check
       - name: Known security problems in packages
@@ -138,6 +140,8 @@ jobs:
         run: |
           docker compose run --rm agent-eval | tee evidence/agent-eval.txt
           docker compose run --rm agent-demo | tee evidence/agent-demo.txt
+      - name: Incident exercise (access, collisions, messages, database, lab, agent)
+        run: docker compose run --rm incident-drill | tee evidence/incident-drill.txt
       - name: Pages in a real browser, with accessibility
         run: |
           docker compose build --quiet e2e
@@ -164,13 +168,32 @@ jobs:
         if: always()
         with: { name: system-evidence, path: evidence, retention-days: 30 }
 
+  production:
+    name: Production setup, HTTPS, backup and restore
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Build the images
+        run: bash scripts/new-env.sh && docker compose build api web ai analytics
+      - name: Start like in production, and check
+        run: |
+          mkdir evidence
+          bash scripts/check-production.sh | tee evidence/production.txt
+      - if: always()
+        run: docker compose -f compose.prod.yaml logs --no-color > evidence/production-logs.txt || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: production-evidence, path: evidence, retention-days: 30 }
+
   # The only check that the branch rule needs. It fails when any job above failed or was skipped.
   ready:
     name: Ready to merge
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     if: always()
-    needs: [checks, api, web, python, system]
+    needs: [checks, api, web, python, system, production]
     steps:
       - env: { RESULTS: "${{ join(needs.*.result, ' ') }}" }
         run: |

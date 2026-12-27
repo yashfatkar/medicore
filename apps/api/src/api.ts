@@ -8,6 +8,7 @@ import { aiRoutes } from './ai/routes.js';
 import type { Analytics } from './analytics.js';
 import { createAuth, type AuthDeps } from './auth.js';
 import { one } from './db.js';
+import { opsRoutes } from './ops/routes.js';
 import { createOpenApi } from './docs/openapi.js';
 import { docsRoutes } from './docs/page.js';
 import { ok, protectedRoutes, type ApiDeps } from './http.js';
@@ -45,6 +46,7 @@ export function createApi(deps: AuthDeps & { analytics: Analytics; partner?: Par
   const gate = createGate({ pool: deps.pool, limiter: deps.limiter, perTenMinutes: deps.aiPerTenMinutes ?? 30 }), agent = createAgent(deps);
   aiRoutes(route, stream, { pool: deps.pool, ai: deps.ai, gate });
   agentRoutes(route, stream, { pool: deps.pool, gate, agent });
+  opsRoutes(route);
   exchangeRoutes(route, deps.partner, deps.logger);
 
   const document = () => createOpenApi(endpoints);

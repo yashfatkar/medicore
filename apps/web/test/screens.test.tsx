@@ -11,6 +11,7 @@ import ReportsPage from '@/app/(app)/reports/page';
 import LoginPage from '@/app/login/page';
 import { Consents } from '@/components/consents';
 import { Sharing } from '@/components/exchange';
+import StatusPage from '@/app/(app)/status/page';
 import { Helper } from '@/components/helper';
 import { Overview } from '@/components/overview';
 import { Invoices } from '@/components/invoices';
@@ -67,7 +68,7 @@ describe('each role sees its own start page and menu', () => {
     ['nurse', 'Today', ['Today', 'Patients', 'Ask MediCore']],
     ['lab_technician', 'Lab orders', ['Lab orders', 'Check a file', 'Ask MediCore']],
     ['billing_officer', 'Patients', ['Patients and bills', 'Ask MediCore']],
-    ['administrator', 'Staff', ['Staff', 'Hours and leave', 'Reports', 'Messages', 'Check a file', 'Documents', 'Assistant settings', 'Audit log', 'Ask MediCore']],
+    ['administrator', 'Staff', ['Staff', 'Hours and leave', 'Reports', 'Messages', 'Check a file', 'Documents', 'Assistant settings', 'System status', 'Audit log', 'Ask MediCore']],
   ])('%s', async (role, heading, links) => {
     fakeApi({ ...signedIn(role), ...empty });
     inside();
@@ -327,6 +328,20 @@ describe('the appointment helper', () => {
     inside(<Helper />);
     await ask('chest pain');
     expect(await screen.findByRole('alert')).toHaveTextContent('112');
+  });
+});
+
+describe('system status', () => {
+  it('says what is wrong, what the system did, and what to do', async () => {
+    nav.path = '/status';
+    fakeApi({ ...signedIn('administrator'), 'GET /ops/status': { data: {
+      alerts: [{ id: 'a1', rule: 'agent_runaway', level: 'critical', value: 3, threshold: 3, action: 'helper_switched_off', openedAt: soon, resolvedAt: null, wholeSystem: false, person: null }],
+      requests: [], queues: [{ name: 'messages', waiting: 2, oldest: soon }], ai: { uses: 0, fallbacks: 0, failed: 0, foundNothing: 0, medianMs: null, p90Ms: null, tokens: 0 }, tools: [], backups: { lastBackup: null, lastRestoreCheck: null } } } });
+    inside(<StatusPage />);
+    expect(await screen.findByRole('heading', { name: 'Urgent: The appointment helper runs in circles' })).toBeVisible();
+    expect(screen.getByText(/switched the helper off by itself/)).toBeVisible();
+    expect(screen.getByText(/Go back to an older prompt/)).toBeVisible();
+    expect(screen.getAllByText('Never')).toHaveLength(2);
   });
 });
 
