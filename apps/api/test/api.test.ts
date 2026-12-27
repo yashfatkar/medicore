@@ -172,6 +172,7 @@ describe('who may see what', () => {
     expect(await ids('dr.asha', '/patients')).toContain(P1);
     expect((await ids('reception.rohan', '/patients')).length).toBeGreaterThanOrEqual(3);
     expect(await ids('reception.rohan@pun.example.test', '/patients')).not.toContain(P1);
+    expect(await ids('patient2', `/appointments?patientId=${P1}`)).toEqual([]);
     const mine = (await as('patient1', 'get', '/appointments')).body.data;
     expect(new Set(mine.map((a: { patientId: string }) => a.patientId))).toEqual(new Set([P1]));
   });
@@ -476,10 +477,10 @@ describe('visit, prescription and lab', () => {
     const { id } = await startVisit();
     const order = async () => (await as('dr.asha', 'post', `/encounters/${id}/lab-orders`, { testCode: 'demo', testName: 'Demo test' })).body.data.id;
     const [a, b] = [await order(), await order()];
-    const result = (o: string, more: object = {}) => as('lab.sara', 'post', `/lab-orders/${o}/results`, { patientId: P1, valueNumeric: 5.2, unit: 'mg/dL', ...more });
+    const result = (o: string, more: object = {}) => as('lab.sara', 'post', `/lab-orders/${o}/results`, { labelMrn: 'blr-0001', valueNumeric: 5.2, unit: 'mg/dL', ...more });
     expect((await result(a)).status).toBe(409); // not collected
     for (const o of [a, b]) expect((await as('lab.sara', 'post', `/lab-orders/${o}/collect`)).status).toBe(200);
-    expect((await result(a, { patientId: P2 })).body.error.code).toBe('PATIENT_MISMATCH');
+    expect((await result(a, { labelMrn: 'BLR-0002' })).body.error.code).toBe('PATIENT_MISMATCH');
     expect((await result(a, { unit: undefined })).status).toBe(400);
     const first = await result(a);
     expect(first.body.data).toMatchObject({ status: 'resulted', results: [{ valueNumeric: 5.2 }] });

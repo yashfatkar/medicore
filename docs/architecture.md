@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart LR
-  U[Browser] --> W[Next.js web - Part 4]
+  U[Browser] --> W[Next.js web]
   W --> A[Express API]
   A --> P[(PostgreSQL)]
   A --> R[(Redis)]
@@ -12,6 +12,7 @@ flowchart LR
 
 | Service | Owns |
 |---|---|
+| Next.js web | Nothing. It shows data and passes `/api/v1` on to the API |
 | Express API | All business data and every access decision |
 | Worker | Nothing. It moves expired waiting-list offers to the next patient |
 | FastAPI analytics | Nothing. It calculates reports from data given to it |

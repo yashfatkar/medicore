@@ -52,13 +52,15 @@ const appointment = expect('Reception books Dr Asha', await call(reception, 'POS
 expect('Second booking for the same time is refused', await call(reception, 'POST', '/appointments', booking), 409);
 expect('Reception checks the patient in', await call(reception, 'POST', `/appointments/${appointment.id}/status`, { status: 'checked_in' }), 200);
 
+const { mrn } = expect('Lab label is printed from the patient record', await call(reception, 'GET', `/patients/${patientId}`), 200);
+
 console.log('\nVisit');
 const visit = expect('Dr Asha starts the visit', await call(asha, 'POST', '/encounters', { appointmentId: appointment.id }), 201);
 expect('Dr Asha prescribes', await call(asha, 'POST', `/encounters/${visit.id}/prescriptions`,
   { items: [{ medication: 'Demo Medicine A', dose: '1 tablet', frequency: 'once daily', durationDays: 5 }] }), 201);
 const order = expect('Dr Asha orders a lab test', await call(asha, 'POST', `/encounters/${visit.id}/lab-orders`, { testCode: 'DEMO-GLU', testName: 'Demo glucose' }), 201);
 expect('Lab collects the sample', await call(lab, 'POST', `/lab-orders/${order.id}/collect`), 200);
-expect('Lab records the result', await call(lab, 'POST', `/lab-orders/${order.id}/results`, { patientId, valueNumeric: 95, unit: 'mg/dL', referenceLow: 70, referenceHigh: 100 }), 201);
+expect('Lab records the result', await call(lab, 'POST', `/lab-orders/${order.id}/results`, { labelMrn: mrn, valueNumeric: 95, unit: 'mg/dL', referenceLow: 70, referenceHigh: 100 }), 201);
 expect('Dr Asha completes the visit', await call(asha, 'POST', `/encounters/${visit.id}/complete`), 200);
 
 console.log('\nBilling');

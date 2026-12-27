@@ -1,0 +1,25 @@
+import type { Role } from './types';
+
+/** Each role follows its own colour, like the lines painted on a hospital floor. */
+export const ROLES: Record<Role, { label: string; color: string; nav: { href: string; label: string }[] }> = {
+  patient: { label: 'Patient', color: '#1f5fa8', nav: [
+    { href: '/', label: 'Appointments' }, { href: '/records', label: 'Records' }, { href: '/bills', label: 'Bills' }, { href: '/consent', label: 'Consent' }] },
+  receptionist: { label: 'Reception', color: '#ad4a0c', nav: [
+    { href: '/', label: 'Today' }, { href: '/patients', label: 'Patients' }, { href: '/waitlist', label: 'Waiting list' }] },
+  doctor: { label: 'Doctor', color: '#0a6e55', nav: [{ href: '/', label: 'My day' }, { href: '/patients', label: 'Patients' }] },
+  nurse: { label: 'Nurse', color: '#6d3f96', nav: [{ href: '/', label: 'Today' }, { href: '/patients', label: 'Patients' }] },
+  lab_technician: { label: 'Laboratory', color: '#a32c62', nav: [{ href: '/', label: 'Lab orders' }] },
+  billing_officer: { label: 'Billing', color: '#7a5c00', nav: [{ href: '/', label: 'Patients and bills' }] },
+  administrator: { label: 'Administration', color: '#46536b', nav: [
+    { href: '/', label: 'Staff' }, { href: '/doctors', label: 'Hours and leave' }, { href: '/audit', label: 'Audit log' }] },
+};
+/** Which roles may open which page. The API checks again; this only avoids dead ends. */
+export const PAGE_ROLES: { path: RegExp; roles: Role[] }[] = [
+  { path: /^\/patients$/, roles: ['receptionist', 'doctor', 'nurse'] },
+  { path: /^\/patients\/[^/]+$/, roles: ['receptionist', 'doctor', 'nurse', 'billing_officer'] },
+  { path: /^\/visits\/[^/]+$/, roles: ['doctor', 'nurse', 'patient'] },
+  { path: /^\/(records|bills|consent)$/, roles: ['patient'] },
+  { path: /^\/waitlist$/, roles: ['receptionist'] },
+  { path: /^\/(doctors|audit)$/, roles: ['administrator'] },
+];
+export const mayOpen = (path: string, role: Role) => path === '/' || PAGE_ROLES.some((p) => p.path.test(path) && p.roles.includes(role));

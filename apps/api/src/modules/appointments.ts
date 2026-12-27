@@ -42,17 +42,18 @@ export function appointmentRoutes(route: Route, allowEarlyCheckIn = false) {
 
   route('get', '/appointments', {
     action: 'appointment.list', roles: ['patient', 'receptionist', 'doctor', 'nurse'],
-    query: z.object({ ...pageQuery, from: when.optional(), to: when.optional(), providerId: z.uuid().optional(), status: z.enum(STATUS).optional() }),
+    query: z.object({ ...pageQuery, from: when.optional(), to: when.optional(), providerId: z.uuid().optional(), patientId: z.uuid().optional(), status: z.enum(STATUS).optional() }),
   }, async ({ db, me, query }) => {
     const is = (r: Role) => me.roles.includes(r);
     return paged(await rows(db, `${VIEW} WHERE a.hospital_id = $1
         AND ($2::boolean OR a.patient_id = $3 OR (a.status <> 'held' AND (a.provider_id = $4 OR s.department_id = $5)))
         AND ($6::timestamptz IS NULL OR a.starts_at >= $6) AND ($7::timestamptz IS NULL OR a.starts_at < $7)
         AND ($8::uuid IS NULL OR a.provider_id = $8) AND ($9::appointment_status IS NULL OR a.status = $9)
-      ORDER BY a.starts_at, a.id LIMIT $10 OFFSET $11`,
+        AND ($10::uuid IS NULL OR a.patient_id = $10)
+      ORDER BY a.starts_at, a.id LIMIT $11 OFFSET $12`,
     [me.hospitalId, is('receptionist'), is('patient') ? me.patientId : null, is('doctor') ? me.staffId : null,
       is('nurse') ? me.departmentId : null, query.from ?? null, query.to ?? null, query.providerId ?? null, query.status ?? null,
-      ...limits(query)]), query);
+      query.patientId ?? null, ...limits(query)]), query);
   });
 
   route('get', '/appointments/:id', { action: 'appointment.read', roles: ['patient', 'receptionist', 'doctor', 'nurse'], params: idParam },

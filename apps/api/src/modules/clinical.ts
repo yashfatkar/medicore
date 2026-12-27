@@ -198,8 +198,8 @@ export function clinicalRoutes(route: Route) {
   route('post', '/lab-orders/:id/results', {
     action: 'lab_result.create', roles: ['lab_technician'], params: idParam,
     body: z.strictObject({
-      // The technician repeats the patient id from the sample label. A mismatch is refused.
-      patientId: z.uuid(),
+      // The technician types the patient number printed on the sample. A mismatch is refused.
+      labelMrn: text(30),
       valueNumeric: z.number().optional(), valueText: text(1000).optional(), unit: text(30).optional(),
       referenceLow: z.number().optional(), referenceHigh: z.number().optional(),
       correctsId: z.uuid().optional(),
@@ -209,8 +209,9 @@ export function clinicalRoutes(route: Route) {
         { path: ['referenceLow'], message: 'Low limit is above the high limit' }),
   }, async ({ db, me, params: { id }, body }) => {
     const o = await labOrder(db, me, id);
-    if (body.patientId !== o.patientId) {
-      throw new AppError(422, 'PATIENT_MISMATCH', 'The sample label does not match the patient of this order');
+    const patient = await one(db, 'SELECT mrn FROM patients WHERE id = $1', [o.patientId]);
+    if (body.labelMrn.toUpperCase() !== patient!.mrn) {
+      throw new AppError(422, 'PATIENT_MISMATCH', 'The patient number on the sample does not match this order');
     }
     if (o.status !== (body.correctsId ? 'resulted' : 'collected')) {
       throw conflict('INVALID_TRANSITION', body.correctsId ? 'There is no result to correct yet'
