@@ -8,10 +8,12 @@ Fill this in before you go live. Use roles and shared addresses, not private num
 
 | Role | Who | How | When |
 |---|---|---|---|
-| First on call | *to fill in* | *to fill in* | every alert |
-| Technical lead | *to fill in* | *to fill in* | after 30 minutes without a solution |
-| Medical lead | *to fill in* | *to fill in* | when care of patients is affected |
-| Data protection | *to fill in* | *to fill in* | **at once**, when somebody may have seen records without permission |
+| First on call | @yashfatkar (project owner) | GitHub issue in this repository | every alert |
+| Technical lead | @yashfatkar (project owner) | GitHub issue in this repository | after 30 minutes without a solution |
+| Medical lead | Simulated: head doctor of the hospital | Simulated: hospital front desk | when care of patients is affected |
+| Data protection | Simulated: data protection officer | Simulated: private message, never a public issue | **at once**, when somebody may have seen records without permission |
+
+This is a training project with invented patients. A real hospital must name real people and a second person on call.
 
 ## How serious is it?
 
