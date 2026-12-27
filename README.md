@@ -10,14 +10,15 @@ Hospital, appointment and patient care platform. **Synthetic data only.**
 | 2. Login, roles, consent, main APIs | 02, 04 | Core work done (see limits below) |
 | 3. Booking and care workflow | 07 | Core work done (see limits below) |
 | 4. Screens for each role | 01 | Core work done (see limits below) |
-| 5. Python processing and analytics | 05, 06 | Next |
-| 6-9 | the rest | Not started |
+| 5. Python processing and analytics | 05, 06 | Core work done (see limits below) |
+| 6. FHIR exchange and notifications | 08 | Next |
+| 7-9 | the rest | Not started |
 
 ## Run it
 
 You need Docker Desktop and Git.
 
-1. Copy the settings file, then change the passwords and `JWT_SECRET` in `.env`:
+1. Copy the settings file, then change the passwords, `JWT_SECRET` and `ANALYTICS_KEY` in `.env`:
    - Windows PowerShell: `Copy-Item .env.example .env`
    - Mac/Linux: `cp .env.example .env`
 2. Start everything: `docker compose up -d --build --wait`
@@ -29,6 +30,8 @@ You need Docker Desktop and Git.
 |---|---|
 | Walk through a full patient visit | `docker compose run --rm demo` |
 | API and database tests | `docker compose run --rm --build api-test` |
+| Add 60 days of past visits for the reports | `docker compose run --rm seed-history` |
+| Check the sample files and measure speed | `docker compose run --rm process-samples` |
 | Screen tests | `docker compose run --rm --build web-test` |
 | Analytics tests | `docker compose run --rm --build analytics-test` |
 | Look inside the database | `docker compose exec postgres psql -U medicore_owner medicore` |
@@ -58,6 +61,7 @@ Demo accounts are for local use. Never seed a public deployment.
 - There is no password change or reset yet.
 - There is no emergency ("break-glass") access. If consent is withdrawn during a visit,
   the doctor cannot continue that visit until consent is given again.
+- Reports use today's working hours, also for past weeks, because old hours are not kept.
 - The website uses the first role of an account; accounts with two roles are not supported on screen.
 - Browser tests (Playwright) join the project in Part 8.
 - The AI extensions come in Part 7.
@@ -66,6 +70,8 @@ Demo accounts are for local use. Never seed a public deployment.
 
 - [Architecture](docs/architecture.md)
 - [Screens (Assessment 01)](docs/frontend.md)
+- [Data processing (Assessment 05)](docs/data-processing.md)
+- [Reports (Assessment 06)](docs/analytics.md)
 - [API (Assessment 02)](docs/api.md)
 - [Workflow and waiting list (Assessment 07)](docs/workflow.md)
 - [Security (Assessment 04)](docs/security.md)

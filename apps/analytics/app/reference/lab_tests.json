@@ -1,0 +1,10 @@
+{
+  "version": "1.0.0",
+  "note": "Invented training catalogue. Limits only catch typing mistakes. They are not medical guidance.",
+  "tests": [
+    {"code": "GLU", "name": "Glucose", "unit": "mg/dL", "convert": {"mg/dL": "1", "mmol/L": "18.016"}, "min": "5", "max": "1500"},
+    {"code": "HGB", "name": "Haemoglobin", "unit": "g/dL", "convert": {"g/dL": "1", "g/L": "0.1"}, "min": "1", "max": "30"},
+    {"code": "CRE", "name": "Creatinine", "unit": "mg/dL", "convert": {"mg/dL": "1", "umol/L": "0.011312"}, "min": "0.05", "max": "50"},
+    {"code": "K", "name": "Potassium", "unit": "mmol/L", "convert": {"mmol/L": "1", "mEq/L": "1"}, "min": "0.5", "max": "15"}
+  ]
+}

@@ -48,6 +48,9 @@ services:
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:?add JWT_SECRET to .env, see .env.example}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      # Reports. If the key is missing, reports are off and everything else works.
+      ANALYTICS_URL: http://analytics:8000
+      ANALYTICS_KEY: ${ANALYTICS_KEY:-}
       # Lets the demo check in future appointments. This file is for local use;
       # the production setup must leave it off.
       ALLOW_EARLY_CHECK_IN: ${ALLOW_EARLY_CHECK_IN:-true}
@@ -104,7 +107,10 @@ services:
 
   analytics:
     build: { context: apps/analytics, target: runtime }
-    networks: [private]        # only the API will call this service
+    image: medicore-analytics
+    environment:
+      ANALYTICS_KEY: ${ANALYTICS_KEY:-}
+    networks: [private]        # only the API calls this service
     init: true
     healthcheck:
       test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
@@ -122,6 +128,23 @@ services:
     networks: [private]
     depends_on:
       migrate: { condition: service_completed_successfully }
+
+  # 60 days of invented past visits, so that the reports have something to show.
+  seed-history:
+    profiles: [tools]
+    image: medicore-api
+    command: [node, dist/db/seed-history.js]
+    environment: { <<: *owner-env, NODE_ENV: development }
+    networks: [private]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Checks the sample files and prints the rejected rows.
+  process-samples:
+    profiles: [tools]
+    image: medicore-analytics
+    command: [sh, -c, "python -m app.processing --labs samples/lab_results.csv --appointments samples/appointments.csv --out /tmp/out && cat /tmp/out/rejected.csv && python -m app.benchmark"]
+    network_mode: none
 
   demo:
     profiles: [tools]

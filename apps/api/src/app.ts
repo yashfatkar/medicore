@@ -40,7 +40,7 @@ export function createApp({ logger, checks, checkTimeoutMs = 2000, api }: AppDep
     });
     next();
   });
-  app.use(express.json({ limit: '100kb' }), cookieParser());
+  app.use(express.json({ limit: '100kb' }), express.raw({ type: 'text/csv', limit: '2mb' }), cookieParser());
 
   // Is the process alive?
   app.get('/health', (_req, res) => { res.json({ status: 'ok' }); });

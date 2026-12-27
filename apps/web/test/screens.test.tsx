@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AppLayout from '@/app/(app)/layout';
 import StartPage from '@/app/(app)/page';
+import FileCheckPage from '@/app/(app)/file-check/page';
+import ReportsPage from '@/app/(app)/reports/page';
 import LoginPage from '@/app/login/page';
 import { Consents } from '@/components/consents';
 import { Invoices } from '@/components/invoices';
@@ -57,9 +59,9 @@ describe('each role sees its own start page and menu', () => {
     ['receptionist', 'Today', ['Today', 'Patients', 'Waiting list']],
     ['doctor', 'Today', ['My day', 'Patients']],
     ['nurse', 'Today', ['Today', 'Patients']],
-    ['lab_technician', 'Lab orders', ['Lab orders']],
+    ['lab_technician', 'Lab orders', ['Lab orders', 'Check a file']],
     ['billing_officer', 'Patients', ['Patients and bills']],
-    ['administrator', 'Staff', ['Staff', 'Hours and leave', 'Audit log']],
+    ['administrator', 'Staff', ['Staff', 'Hours and leave', 'Reports', 'Check a file', 'Audit log']],
   ])('%s', async (role, heading, links) => {
     fakeApi({ ...signedIn(role), ...empty });
     inside();
@@ -115,6 +117,55 @@ describe('appointments', () => {
     const [a, b] = fake.sent('POST /appointments').map((c) => c.headers['idempotency-key']);
     expect(a).toBeTruthy();
     expect(a).toBe(b);
+  });
+});
+
+describe('reports', () => {
+  const quality = { received: 3, used: 2, excluded: { time_missing: 1 } };
+  const sum = { count: 2, median: 12, p90: 20, longest: 21 };
+  const good = {
+    'GET /reports/utilization': { data: { doctors: [{ name: 'Dr A', availableMinutes: 480, usedMinutes: 240, noShowMinutes: 30, usedPercent: 50 }, { name: 'Dr B', availableMinutes: 0, usedMinutes: 0, noShowMinutes: 0, usedPercent: null }], usedPercent: 50, noShowPercent: 8, dataQuality: quality } },
+    'GET /reports/wait-times': { data: { minutes: sum, groups: [{ name: 'Dr A', ...sum }], dataQuality: quality } },
+    'GET /reports/lab-turnaround': { data: { hours: null, groups: [], collectionHours: null, waiting: 0, dataQuality: { received: 0, used: 0, excluded: {} } } },
+    'GET /reports/population': { data: { total: 20, ages: [{ name: '0 to 17', count: null, hidden: true }, { name: '18 to 34', count: 14, hidden: false }], sexes: [], smallestGroup: 5, dataQuality: { received: 20, used: 20, excluded: {} } } },
+  };
+  it('show numbers, hidden groups and left-out records', async () => {
+    nav.path = '/reports';
+    fakeApi({ ...signedIn('administrator'), ...good });
+    inside(<ReportsPage />);
+    expect(await screen.findByText('No working hours')).toBeVisible();
+    expect(await screen.findByText('Fewer than 5, or hidden to protect them')).toBeVisible();
+    expect((await screen.findAllByText(/1 record was left out/)).length).toBe(2);
+    expect(await screen.findByText('No lab orders in this period.')).toBeVisible();
+  });
+  it('keep the other reports when one fails', async () => {
+    nav.path = '/reports';
+    fakeApi({ ...signedIn('administrator'), ...good, 'GET /reports/wait-times': fail(503, 'REPORTS_UNAVAILABLE', 'Reports are not available right now') });
+    inside(<ReportsPage />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('not available right now');
+    expect(await screen.findByText('No working hours')).toBeVisible();
+  });
+  it('asks for a sensible period before loading', async () => {
+    nav.path = '/reports';
+    const fake = fakeApi({ ...signedIn('administrator'), ...good });
+    inside(<ReportsPage />);
+    await screen.findByText('No working hours');
+    const before = fake.calls.length;
+    const from = screen.getByLabelText('First day');
+    await user.clear(from);
+    await user.type(from, '2020-01-01');
+    expect(await screen.findByText('Choose at most 92 days')).toBeVisible();
+    expect(fake.calls.length).toBe(before);
+  });
+  it('lists the problems of a file', async () => {
+    nav.path = '/file-check';
+    const fake = fakeApi({ ...signedIn('lab_technician'), 'POST /reports/file-check/labs': { data: { dataQuality: { received: 2, used: 1, excluded: { missing_value: 1 } }, issues: [{ row: 3, column: 'value', reason: 'missing_value' }], issuesShown: 1, report: {} } } });
+    inside(<FileCheckPage />);
+    await user.upload(await screen.findByLabelText('CSV file'), new File(['a,b'], 'labs.csv', { type: 'text/csv' }));
+    await user.click(screen.getByRole('button', { name: 'Check file' }));
+    expect(await screen.findByText('1 of 2 rows can be used')).toBeVisible();
+    expect(screen.getByRole('row', { name: '3 value Value is missing' })).toBeVisible();
+    expect(fake.sent('POST /reports/file-check/labs')[0]!.headers['content-type']).toBe('text/csv');
   });
 });
 

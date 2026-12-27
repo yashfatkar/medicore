@@ -1,0 +1,101 @@
+{
+  "labs": {
+    "catalogueVersion": "1.0.0",
+    "dataQuality": {
+      "received": 74,
+      "used": 60,
+      "excluded": {
+        "duplicate": 1,
+        "missing_value": 2,
+        "not_a_date": 1,
+        "not_a_number": 2,
+        "reference_low_above_high": 1,
+        "result_before_order": 1,
+        "same_id_different_content": 1,
+        "time_zone_missing": 1,
+        "unit_not_allowed_for_test": 1,
+        "unknown_test": 1,
+        "value_not_possible": 1,
+        "wrong_number_of_columns": 1
+      }
+    },
+    "convertedToStandardUnit": 2,
+    "turnaroundHours": {
+      "count": 60,
+      "median": 12.5,
+      "p90": 20.5,
+      "longest": 24.9
+    },
+    "byTest": [
+      {
+        "name": "CRE",
+        "count": 13,
+        "median": 8.3,
+        "p90": 18.1,
+        "longest": 23.1
+      },
+      {
+        "name": "GLU",
+        "count": 17,
+        "median": 9.7,
+        "p90": 20.5,
+        "longest": 21.6
+      },
+      {
+        "name": "HGB",
+        "count": 12,
+        "median": 18.1,
+        "p90": 20.8,
+        "longest": 24.9
+      },
+      {
+        "name": "K",
+        "count": 18,
+        "median": 14.3,
+        "p90": 19.6,
+        "longest": 21.1
+      }
+    ]
+  },
+  "appointments": {
+    "dataQuality": {
+      "received": 86,
+      "used": 80,
+      "excluded": {
+        "duplicate": 1,
+        "missing_value": 2,
+        "not_a_date": 1,
+        "seen_before_check_in": 1,
+        "unknown_status": 1
+      }
+    },
+    "byStatus": {
+      "cancelled": 11,
+      "completed": 63,
+      "no_show": 6
+    },
+    "noShowPercent": 8.7,
+    "waitMinutes": {
+      "count": 63,
+      "median": 32.0,
+      "p90": 50.0,
+      "longest": 54.0
+    },
+    "waitByDepartment": [
+      {
+        "name": "Cardiology",
+        "count": 29,
+        "median": 31.0,
+        "p90": 52.2,
+        "longest": 54.0
+      },
+      {
+        "name": "General Medicine",
+        "count": 34,
+        "median": 34.0,
+        "p90": 50.0,
+        "longest": 53.0
+      }
+    ]
+  }
+}
